@@ -1,2 +1,19 @@
+# Secrets
 .env
 .env.local
+
+# OS
+.DS_Store
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.import_linter_cache/
+
+# Frontend
+node_modules/
+frontend/dist/
