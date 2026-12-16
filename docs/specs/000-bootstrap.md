@@ -86,10 +86,18 @@ Empty packages get an `__init__.py` and a one-line docstring saying what will li
 
 ## Behavior
 
-1. `GET /health` returns `{"status": "ok", "db": "ok"}` after running `SELECT 1`. If the database is unreachable it returns HTTP 503 with `"db": "error"`.
-2. The frontend home page calls `/api/health` through the Vite dev proxy and shows "Momentum is running" with the DB status.
-3. Settings are read from environment variables. `.env.example` lists `DATABASE_URL`, `TEST_DATABASE_URL`, `APP_ENV`, and `ANTHROPIC_API_KEY` (unused until Week 5, commented). Real `.env` is git-ignored.
+1. All backend routes are mounted under `/api` (`APIRouter(prefix="/api")`). `GET /api/health` returns `{"status": "ok", "db": "ok"}` after running `SELECT 1`. If the database is unreachable it returns HTTP 503 with `"db": "error"`.
+2. The frontend home page calls `/api/health` through the Vite dev proxy. The proxy forwards `/api` to `http://localhost:8000` with no path rewrite. The page shows "Momentum is running" with the DB status.
+3. Settings are read from environment variables. `.env.example` lists `DATABASE_URL`, `TEST_DATABASE_URL`, `APP_ENV`, and `ANTHROPIC_API_KEY` (unused until Week 5, commented). Real `.env` is git-ignored. `make setup` copies `.env.example` to `.env` only if `.env` does not already exist; it never overwrites an existing `.env`.
 4. Alembic has one empty initial revision and runs cleanly against an empty database.
+
+## Databases
+
+Postgres runs as one Compose container locally with two databases: `momentum` (dev, `DATABASE_URL`) and `momentum_test` (tests, `TEST_DATABASE_URL`). `momentum_test` is created by a Compose init script. The integration test suite runs `alembic upgrade head` against `TEST_DATABASE_URL` once, in a session-scoped pytest fixture, rather than relying on a separate migration step in CI. `make migrate` runs `alembic upgrade head` against `DATABASE_URL` only. In CI, the Postgres service container sets `POSTGRES_DB: momentum_test` directly, since CI only needs the test database — the init script is not used there; the backend job does not run a separate "upgrade test DB" step and relies on the same fixture.
+
+## Claude Code safety config
+
+`.claude/settings.json` is created in Week 0 with a deny rule preventing Claude Code from reading `.env` files (deny `Read` on `**/.env` and `**/.env.local`). Nothing else is configured yet.
 
 ## Architecture rules (enforced by import-linter)
 
