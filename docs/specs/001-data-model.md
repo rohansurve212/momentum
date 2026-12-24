@@ -109,8 +109,8 @@ App-level rules (spec 002): lowercase email before saving; `timezone` must load 
 | --- | --- | --- | --- | --- |
 | user_id | uuid | no | | PK and FK `users.id` ON DELETE CASCADE |
 | goal | text | yes | | CHECK `goal`: in (`routine`, `energy`, `active_ageing`, `keep_up_family`, `less_stress`) |
-| activities | jsonb | no | | CHECK `activities_array`: `jsonb_typeof(activities) = 'array' AND jsonb_array_length(activities) BETWEEN 1 AND 8` |
-| preferred_days | jsonb | no | | CHECK `preferred_days_array`: `jsonb_typeof(preferred_days) = 'array' AND jsonb_array_length(preferred_days) BETWEEN 1 AND 7` |
+| activities | jsonb | no | | CHECK `activities_array`: `CASE WHEN jsonb_typeof(activities) = 'array' THEN jsonb_array_length(activities) BETWEEN 1 AND 8 ELSE false END` (CASE guarantees the length is only taken for arrays) |
+| preferred_days | jsonb | no | | CHECK `preferred_days_array`: `CASE WHEN jsonb_typeof(preferred_days) = 'array' THEN jsonb_array_length(preferred_days) BETWEEN 1 AND 7 ELSE false END` (CASE guarantees the length is only taken for arrays) |
 | default_window_start | time | no | | |
 | default_window_end | time | no | | CHECK `default_window_order`: `default_window_end > default_window_start` (windows do not cross midnight) |
 | day_windows | jsonb | no | `'{}'::jsonb` | Optional per-day overrides, e.g. `{"5": {"start": "09:00", "end": "11:00"}}`. CHECK `day_windows_object`: `jsonb_typeof(day_windows) = 'object'` |
