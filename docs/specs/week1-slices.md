@@ -44,7 +44,7 @@ S7 depends on nothing, so it fits any short session.
 **In scope**
 - `backend/app/models/base.py` (Base, naming convention, timestamp mixin), `user.py`, `session.py`, `__init__.py`.
 - `backend/migrations/env.py`: `target_metadata = Base.metadata` if not already set.
-- Revision `backend/migrations/versions/0002_users_sessions.py`, `down_revision` = `0001_initial_empty_revision`.
+- Revision `backend/migrations/versions/0002_users_sessions.py`, `down_revision` = `0001_initial` (the revision id in `0001_initial_empty_revision.py`).
 - Add `app.models` to the forbidden modules of the "Data access only through tools" contract in `backend/pyproject.toml`.
 
 **Tests (spec 001 "Tests required", for these two tables only):** 1 round trip, 2 `alembic check`, 3 CHECKs (`onboarding_step`, `email_lowercase`, `token_hash_format`, `expires_after_created`), 4 paired columns, 5 UNIQUE on `email`, `google_sub`, `token_hash`, 6 `onboarding_step` default and timestamps, 9 timestamps are UTC. Cascade: deleting a user with raw SQL deletes their sessions. Item 10 (import boundary) by hand.

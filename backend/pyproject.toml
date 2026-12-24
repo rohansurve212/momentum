@@ -67,7 +67,7 @@ forbidden_modules = [
 name = "Data access only through tools"
 type = "forbidden"
 source_modules = ["app.agent", "app.llm", "app.mcp_server", "app.api"]
-forbidden_modules = ["app.db"]
+forbidden_modules = ["app.db", "app.models"]
 # app.tools uses app.db on their behalf, so only direct imports are violations.
 allow_indirect_imports = true
 
@@ -85,6 +85,7 @@ source_modules = [
     "app.config",
     "app.db",
     "app.main",
+    "app.models",
 ]
 forbidden_modules = ["anthropic"]
 # Importing app.llm is fine; importing anthropic directly is not.
