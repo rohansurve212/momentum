@@ -5,7 +5,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
 
-engine = create_engine(settings.database_url)
+# Makes `timestamptz` values read back in UTC whatever the server's time zone is.
+CONNECT_ARGS = {"options": "-c timezone=UTC"}
+
+engine = create_engine(settings.database_url, connect_args=CONNECT_ARGS)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

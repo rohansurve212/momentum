@@ -59,7 +59,7 @@ CHECK names in this spec are the `constraint_name` part. For example, `onboardin
 - `backend/app/models/<table>.py`: one module per table, re-exported from `backend/app/models/__init__.py`.
 - `backend/migrations/env.py`: `target_metadata = Base.metadata` (if not already set).
 - Three revisions in `backend/migrations/versions/`, each created in its own slice:
-  - `0002_users_sessions.py` (S1): `users`, `sessions`. `down_revision` = `0001_initial_empty_revision`
+  - `0002_users_sessions.py` (S1): `users`, `sessions`. `down_revision` = `0001_initial` (the revision id in `0001_initial_empty_revision.py`)
   - `0003_profiles_pauses.py` (S2): `profiles`, `pauses`. `down_revision` = `0002_users_sessions`
   - `0004_plans_checkins_decisions.py` (S3): `planned_actions`, `checkins`, `decisions`. `down_revision` = `0003_profiles_pauses`
 - `backend/pyproject.toml`, `[tool.importlinter]` section: add `app.models` to the forbidden modules of the "Data access only through tools" contract for `app.api`, `app.agent`, `app.llm` and `app.mcp_server`. `app.tools` stays allowed to import `app.models`. Keep the contract's existing source modules; if the module names differ from these, use the existing ones and mention it in the summary.
