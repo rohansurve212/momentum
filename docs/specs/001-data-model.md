@@ -25,7 +25,7 @@ Do not build any of the following, even where a column hints at it:
 | Table names | Plural snake_case: `users`, `planned_actions` |
 | Primary keys | `id uuid`, generated in Python with `uuid.uuid4()` as the ORM default. No server default, so raw-SQL inserts in tests must supply `id`. **Exception:** `profiles` uses `user_id` as its PK (one row per user) |
 | Timestamps | `timestamptz`, always UTC. `created_at` on every table |
-| Mutable vs append-only | **Mutable** tables have `updated_at`: `users`, `profiles`, `planned_actions`, `pauses`. **Append-only** tables are never updated after insert and have no `updated_at`: `checkins`, `decisions`. **Exception:** `sessions` is updated only through `last_seen_at`, which takes the place of `updated_at` |
+| Mutable vs append-only | **Mutable** tables have `updated_at`: `users`, `profiles`, `planned_actions`, `pauses`. **Append-only** tables are never updated after insert and have no `updated_at`: `checkins`, `decisions`. The app never updates them; the one exception is the database's own `ON DELETE SET NULL` on their foreign keys. **Exception:** `sessions` is updated only through `last_seen_at`, which takes the place of `updated_at` |
 | Timestamp defaults | `created_at` and `updated_at`: `server_default=func.now()`. `updated_at` also gets ORM `onupdate=func.now()`. Core or bulk `UPDATE` statements must set `updated_at` explicitly (ORM `onupdate` does not fire for them) |
 | Local dates and times | `date` and `time` columns hold the user's local values. Converting between them and UTC (with `zoneinfo` and `users.timezone`) is app logic, not part of this spec |
 | Closed sets | `text` with a named `CHECK ... IN (...)`. No Postgres enum types. All values are lowercase snake_case |

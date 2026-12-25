@@ -43,6 +43,7 @@ Run `make lint` and `make test` before saying a task is done.
 - Small functions, explicit names, no clever metaprogramming.
 - Tests: unit tests next to the logic they cover in `tests/unit/`; Hypothesis tests in `tests/property/`; anything needing Postgres in `tests/integration/`.
 - Commits: one logical change each, imperative message ("Add policy rule for quiet hours").
+- "Shared test helpers (factories, assertion helpers) go in tests/<area>/factories.py; conftest.py holds only fixtures. Tests never import from conftest.py or from other test modules."
 
 ## How to work in this repo
 
