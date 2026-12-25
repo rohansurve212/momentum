@@ -1,6 +1,5 @@
 """Spec 001 schema tests for `users` and `sessions`."""
 
-import uuid
 from datetime import UTC, datetime, time, timedelta, timezone
 from typing import Any
 
@@ -11,17 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import engine
-from app.models import UserSession
-from tests.integration.conftest import add_user, assert_rejected, make_user
-
-
-def make_session(user_id: uuid.UUID, **overrides: Any) -> UserSession:
-    values: dict[str, Any] = {
-        "user_id": user_id,
-        "token_hash": uuid.uuid4().hex * 2,
-        "expires_at": datetime.now(UTC) + timedelta(days=30),
-    }
-    return UserSession(**(values | overrides))
+from tests.integration.factories import add_user, assert_rejected, make_session, make_user
 
 
 def test_migration_round_trip(alembic_config: Config) -> None:

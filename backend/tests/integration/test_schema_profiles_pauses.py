@@ -1,6 +1,5 @@
 """Spec 001 schema tests for `profiles` and `pauses`."""
 
-import uuid
 from datetime import UTC, datetime, time, timedelta
 from typing import Any
 
@@ -9,27 +8,7 @@ from sqlalchemy import JSON, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Pause, Profile
-from tests.integration.conftest import add_user, assert_rejected
-
-
-def make_profile(user_id: uuid.UUID, **overrides: Any) -> Profile:
-    """A minimal profile: only the columns without a default."""
-    values: dict[str, Any] = {
-        "user_id": user_id,
-        "activities": ["walking"],
-        "preferred_days": [0, 2, 4],
-        "default_window_start": time(7),
-        "default_window_end": time(8),
-        "realistic_minutes": 20,
-        "fallback_activity": "walking",
-    }
-    return Profile(**(values | overrides))
-
-
-def make_pause(user_id: uuid.UUID, **overrides: Any) -> Pause:
-    values: dict[str, Any] = {"user_id": user_id, "reason": "travel"}
-    return Pause(**(values | overrides))
+from tests.integration.factories import add_user, assert_rejected, make_pause, make_profile
 
 
 @pytest.mark.parametrize(

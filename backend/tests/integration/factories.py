@@ -1,0 +1,59 @@
+"""Row builders and assertions shared by the integration tests."""
+
+import uuid
+from datetime import UTC, datetime, time, timedelta
+from typing import Any
+
+import pytest
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.models import Base, Pause, Profile, User, UserSession
+
+
+def make_user(**overrides: Any) -> User:
+    unique = uuid.uuid4().hex
+    values: dict[str, Any] = {"google_sub": unique, "email": f"{unique}@example.com"}
+    return User(**(values | overrides))
+
+
+def add_user(db: Session, **overrides: Any) -> User:
+    user = make_user(**overrides)
+    db.add(user)
+    db.flush()
+    return user
+
+
+def assert_rejected(db: Session, row: Base, constraint: str) -> None:
+    db.add(row)
+    with pytest.raises(IntegrityError) as error:
+        db.flush()
+    assert error.value.orig.diag.constraint_name == constraint  # type: ignore[union-attr]
+
+
+def make_session(user_id: uuid.UUID, **overrides: Any) -> UserSession:
+    values: dict[str, Any] = {
+        "user_id": user_id,
+        "token_hash": uuid.uuid4().hex * 2,
+        "expires_at": datetime.now(UTC) + timedelta(days=30),
+    }
+    return UserSession(**(values | overrides))
+
+
+def make_profile(user_id: uuid.UUID, **overrides: Any) -> Profile:
+    """A minimal profile: only the columns without a default."""
+    values: dict[str, Any] = {
+        "user_id": user_id,
+        "activities": ["walking"],
+        "preferred_days": [0, 2, 4],
+        "default_window_start": time(7),
+        "default_window_end": time(8),
+        "realistic_minutes": 20,
+        "fallback_activity": "walking",
+    }
+    return Profile(**(values | overrides))
+
+
+def make_pause(user_id: uuid.UUID, **overrides: Any) -> Pause:
+    values: dict[str, Any] = {"user_id": user_id, "reason": "travel"}
+    return Pause(**(values | overrides))
