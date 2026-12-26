@@ -1,19 +1,17 @@
-from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import JSONResponse
-from sqlalchemy.exc import SQLAlchemyError
+from fastapi import APIRouter, FastAPI
 
+from app.api.auth import router as auth_router
+from app.api.errors import register_error_handling
 from app.api.health import router as health_router
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Momentum")
-
-    @app.exception_handler(SQLAlchemyError)
-    def handle_database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
-        return JSONResponse(status_code=503, content={"status": "error", "db": "error"})
+    register_error_handling(app)
 
     api_router = APIRouter(prefix="/api")
     api_router.include_router(health_router)
+    api_router.include_router(auth_router)
     app.include_router(api_router)
 
     return app

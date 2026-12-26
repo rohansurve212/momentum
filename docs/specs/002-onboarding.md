@@ -28,7 +28,7 @@ This spec also owns the **app-level rules** that spec 001 leaves out of the data
 | `updated_at` | Tools that update rows through the ORM rely on `onupdate`. Any Core `UPDATE` must set `updated_at` explicitly (spec 001 v3) |
 | Wire formats | Dates are ISO `YYYY-MM-DD`. Times are `HH:MM` (24-hour, zero-padded). Weekdays are ints, 0 = Monday ... 6 = Sunday. Time zones are IANA names |
 | Closed-set values | Exactly the lowercase values from spec 001 v3 |
-| Errors | Every error response uses the shape below. No endpoint returns an error in any other shape |
+| Errors | Every error response uses the shape below, including unknown URLs (404) and wrong methods (405). The one exception is `GET /api/health`, a monitoring endpoint that keeps its Week 0 shape |
 | Logging | Log user ids, never emails, tokens, readiness answers or request bodies. No request-body logging middleware on any route |
  
 ### Error shape
@@ -57,6 +57,10 @@ Replace FastAPI's default 422 handler so responses contain only `loc` and `msg`.
 | `plan_stale` | 409 | Confirming a plan whose dates are no longer in range (the date changed since preview) |
 | `validation_error` | 422 | Any invalid body (includes `fields`) |
 | `consent_version_mismatch` | 422 | Consent body has a version other than `CONSENT_VERSION` |
+| `not_found` | 404 | Unknown URL under `/api` |
+| `method_not_allowed` | 405 | Wrong HTTP method for a known URL |
+| `database_unavailable` | 503 | The database can't be reached (any route except `/api/health`) |
+| `internal_error` | 500 | Any unhandled exception. The response never includes exception details; the server log records the exception and the user id only |
  
 ---
  

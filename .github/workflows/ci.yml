@@ -30,6 +30,13 @@ jobs:
       DATABASE_URL: postgresql+psycopg://momentum:momentum@localhost:5432/momentum_test
       TEST_DATABASE_URL: postgresql+psycopg://momentum:momentum@localhost:5432/momentum_test
       APP_ENV: test
+      # Test values only, not secrets. CI never calls Google.
+      GOOGLE_CLIENT_ID: ci-test-client-id
+      GOOGLE_CLIENT_SECRET: ci-test-client-secret
+      GOOGLE_REDIRECT_URI: http://localhost:5173/api/auth/google/callback
+      SESSION_SECRET: ci-only-not-a-secret-0000000000000000
+      ALLOWED_EMAILS: ci@example.com
+      FRONTEND_URL: http://localhost:5173
     defaults:
       run:
         working-directory: backend

@@ -124,6 +124,8 @@ S7 depends on nothing, so it fits any short session.
 
 **Tests (Onboarding API list):** 1 (for these endpoints), 2, 3, 4.
 
+**Carry-over from S4:** when a request refreshes a session and then returns an error (for example a 409), the refreshed cookie must still be sent. Set it on every response for that request, error responses included, and add a test.
+
 ## S9: Profile endpoint and validation
 
 **Spec 002 sections:** Step 3 (body, field rules, built-in activities, custom labels, save behaviour), Decisions OQ-3 and OQ-4.
