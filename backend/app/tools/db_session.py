@@ -1,0 +1,10 @@
+"""Lets routes pass a database session to tools without importing `app.db`."""
+
+from typing import Annotated
+
+from fastapi import Depends
+from sqlalchemy.orm import Session
+
+from app.db import get_session
+
+DbSession = Annotated[Session, Depends(get_session)]

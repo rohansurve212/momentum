@@ -1,7 +1,9 @@
 .PHONY: setup dev dev-backend dev-frontend test lint migrate eval
 
 setup:
-	test -f .env || cp .env.example .env
+	test -f .env || { cp .env.example .env && python3 -c 'import pathlib, secrets; \
+		p = pathlib.Path(".env"); \
+		p.write_text(p.read_text().replace("SESSION_SECRET=\n", f"SESSION_SECRET={secrets.token_urlsafe(48)}\n"))'; }
 	cd backend && uv sync
 	cd frontend && npm ci
 	cd backend && uv run pre-commit install

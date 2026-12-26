@@ -6,6 +6,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from dotenv import load_dotenv
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -30,7 +31,8 @@ def _get_test_session() -> Generator[Session, None, None]:
 
 @pytest.fixture(scope="session")
 def alembic_config() -> Config:
-    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    # No ini file: its logging setup would disable the app's loggers for later tests.
+    config = Config()
     config.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
     config.set_main_option("sqlalchemy.url", TEST_DATABASE_URL)
     return config
@@ -56,3 +58,10 @@ def override_db_dependency() -> Generator[None, None, None]:
     app.dependency_overrides[get_session] = _get_test_session
     yield
     app.dependency_overrides.pop(get_session, None)
+
+
+@pytest.fixture
+def client(db: Session) -> TestClient:
+    """A client sharing the rolled-back `db` session. HTTPS, so `Secure` cookies are sent."""
+    app.dependency_overrides[get_session] = lambda: db
+    return TestClient(app, base_url="https://testserver")
