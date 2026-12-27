@@ -329,12 +329,12 @@ def build_first_plan(profile: ProfileInput, today_local: date) -> list[PlannedAc
  
 1. **Range:** `start = today_local + 1 day`. `end` is the first Sunday on or after `start`. If the range has fewer than 3 days, move `end` 7 days later (to the end of the next full Monday–Sunday week).
 2. **Days:** include only the user's preferred days within the range.
-3. **Weekly cap:** at most 5 sessions in any Monday–Sunday week; keep the earliest days.
+3. **Weekly cap:** at most 5 sessions in any calendar Monday–Sunday week (a partial first week has its own cap of 5); keep the earliest days.
 4. **Never empty:** if rules 1–3 give no sessions (a short range with no preferred day in it), move `end` 7 days later and apply rules 2–3 again. One extension always suffices, because the range then contains a full week.
-5. **Activity:** rotate through the user's activities in the order they listed them, continuing across days and starting with the first.
+5. **Activity:** rotate through the user's activities in the order they listed them, continuing across days and starting with the first. The rotation advances once per planned session, so days that are not preferred or are dropped by the cap don't use up a turn.
 6. **Minutes:** exactly `realistic_minutes` for every session. The template never plans more.
 7. **Window:** `day_windows[str(local_date.weekday())]` if set, otherwise `default_window`.
-8. **Deterministic:** the same input always gives the same output. No randomness and no reads of the current time inside either function.
+8. **Deterministic:** the same input always gives the same output. No randomness and no reads of the current time inside either function. Sessions are returned in ascending date order, whatever order `preferred_days` arrives in.
  
 `first_plan_range` applies rules 1 and 4 and returns the final range. `build_first_plan` uses it.
  
