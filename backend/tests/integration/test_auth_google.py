@@ -402,6 +402,7 @@ def test_redirect_to_google_uses_the_configured_values(client: TestClient) -> No
     assert location.netloc == "accounts.google.com"
     assert sent["redirect_uri"] == settings.google_redirect_uri
     assert sent["scope"] == "openid email profile"
+    assert sent["prompt"] == "select_account"
     assert sent["code_challenge_method"] == "S256"
     assert sent["state"] and sent["nonce"] and sent["code_challenge"]
 
