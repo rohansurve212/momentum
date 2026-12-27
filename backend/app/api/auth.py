@@ -42,7 +42,10 @@ def _sign_in_failed(code: str) -> RedirectResponse:
 async def google_login(request: Request) -> Response:
     try:
         # From settings, never from the request: behind the proxy its URL has the wrong port.
-        return await google.authorize_redirect(request, settings.google_redirect_uri)
+        # Always show the account chooser, so someone not invited can pick another account.
+        return await google.authorize_redirect(
+            request, settings.google_redirect_uri, prompt="select_account"
+        )
     except httpx.TransportError:
         return _sign_in_failed("unavailable")
     except (OAuthError, httpx.HTTPError, ValueError, RuntimeError):

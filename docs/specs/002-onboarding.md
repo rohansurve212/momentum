@@ -69,7 +69,7 @@ Replace FastAPI's default 422 handler so responses contain only `loc` and `msg`.
 ### Flow
  
 1. The frontend sign-in page has one button, "Continue with Google", which links to `GET /api/auth/google/login`.
-2. The backend redirects to Google with `state`, `nonce` and PKCE, requesting only the scopes `openid email profile`. The redirect URI sent to Google is always `GOOGLE_REDIRECT_URI` from settings. **Never derive it from the incoming request** (behind the Vite proxy, the request URL has the backend's port).
+2. The backend redirects to Google with `state`, `nonce` and PKCE, requesting only the scopes `openid email profile`. It also sends `prompt=select_account`, so Google always shows the account chooser and someone who isn't invited can pick a different account. The redirect URI sent to Google is always `GOOGLE_REDIRECT_URI` from settings. **Never derive it from the incoming request** (behind the Vite proxy, the request URL has the backend's port).
 3. Google redirects back to `GET /api/auth/google/callback`. The backend:
    1. Exchanges the code and validates the ID token (issuer, audience, expiry, nonce) using the library, never by hand.
    2. Rejects the login if `email_verified` is not `true`.
