@@ -18,15 +18,17 @@ from app.main import create_app
 from app.models import UserSession
 from app.tools.auth import create_session, get_user_for_session
 from app.tools.db_session import DbSession
-from tests.integration.factories import add_user, make_pause, make_session
+from tests.integration.factories import (
+    COOKIE,
+    CSRF,
+    add_user,
+    freeze,
+    make_pause,
+    make_session,
+    sign_in,
+)
 
-COOKIE = "momentum_session"
-CSRF = {"X-Requested-With": "momentum"}
 START = datetime(2026, 3, 1, 12, tzinfo=UTC)
-
-
-def freeze(monkeypatch: pytest.MonkeyPatch, now: datetime) -> None:
-    monkeypatch.setattr("app.tools.auth.utc_now", lambda: now)
 
 
 def sha256(token: str) -> str:
@@ -36,12 +38,6 @@ def sha256(token: str) -> str:
 def stored_session(db: Session, token: str) -> UserSession | None:
     query = select(UserSession).where(UserSession.token_hash == sha256(token))
     return db.scalar(query.execution_options(populate_existing=True))
-
-
-def sign_in(db: Session, client: TestClient, **user_fields: Any) -> str:
-    token = create_session(db, add_user(db, **user_fields).id)
-    client.cookies.set(COOKIE, token)
-    return token
 
 
 def cookie_attributes(set_cookie: str) -> set[str]:
@@ -301,3 +297,51 @@ def test_database_bug_logs_only_the_user_id(db: Session, caplog: pytest.LogCaptu
     # The database's message and the SQL parameters both contain the email.
     assert email not in response.text + caplog.text
     assert "INSERT INTO" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("path", "body", "status"),
+    [
+        ("/api/onboarding/readiness", {"answers": [False] * 4}, 409),
+        ("/api/onboarding/readiness", {"answers": []}, 422),
+        ("/api/probe/crash", {}, 500),
+    ],
+)
+def test_refreshed_cookie_is_sent_with_error_responses(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    body: dict[str, Any],
+    status: int,
+) -> None:
+    def crash(current: CurrentUser) -> None:
+        raise RuntimeError
+
+    app = create_app()
+    app.add_api_route("/api/probe/crash", crash, methods=["POST"])
+    app.dependency_overrides[get_session] = lambda: db
+    client = TestClient(app, base_url="https://testserver")
+    freeze(monkeypatch, START)
+    token = sign_in(db, client)
+    later = START + timedelta(days=2)
+    freeze(monkeypatch, later)
+
+    response = client.post(path, headers=CSRF, json=body)
+
+    assert response.status_code == status
+    assert response.headers["set-cookie"].startswith(f"{COOKIE}={token};")
+    assert "max-age=2592000" in cookie_attributes(response.headers["set-cookie"])
+    db.rollback()  # What closing the request's session does: the refresh must survive it.
+    row = stored_session(db, token)
+    assert row is not None
+    assert row.last_seen_at == later
+
+
+def test_create_session_leaves_the_commit_to_its_caller(db: Session) -> None:
+    user = add_user(db)
+    db.commit()
+
+    token = create_session(db, user.id)
+    db.rollback()
+
+    assert stored_session(db, token) is None

@@ -9,7 +9,12 @@ from joserfc.errors import JoseError
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app.api.cookies import SESSION_COOKIE, clear_session_cookie, set_session_cookie
+from app.api.cookies import (
+    SESSION_COOKIE,
+    clear_session_cookie,
+    refresh_cookie_later,
+    set_session_cookie,
+)
 from app.api.errors import NotAuthenticated, is_connection_failure
 from app.api.oauth import google
 from app.config import settings
@@ -91,7 +96,7 @@ async def google_callback(request: Request, db: DbSession) -> Response:
     return response
 
 
-def current_user(request: Request, response: Response, db: DbSession) -> SessionUser:
+def current_user(request: Request, db: DbSession) -> SessionUser:
     token = request.cookies.get(SESSION_COOKIE)
     found = get_user_for_session(db, token) if token else None
     if token is None or found is None:
@@ -99,7 +104,7 @@ def current_user(request: Request, response: Response, db: DbSession) -> Session
     # Read by the error log, which records the user id and nothing else.
     request.state.user_id = found.user.id
     if found.refreshed:
-        set_session_cookie(response, token)
+        refresh_cookie_later(request, token)
     return found.user
 
 

@@ -8,7 +8,7 @@ Momentum is for adults (18 or older).
 
 **What we store.**
 
-- Your email address and name from Google, and a cookie that keeps you signed in for up to 30 days.
+- Your email address and name from Google, and a cookie that keeps you signed in. It expires after 30 days without use.
 - Your time zone, quiet hours and preferences: goal, activities, days and times.
 - Your plans, what you report about them, and a record of the suggestions Momentum makes and why.
 - Whether suggestions are paused, and why. If you answer "yes" to any readiness question, we record a pause with the reason "readiness". We never store your answers themselves.
