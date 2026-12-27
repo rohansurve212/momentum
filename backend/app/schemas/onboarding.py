@@ -1,4 +1,4 @@
-"""Onboarding domain types used by the plan template."""
+"""Onboarding requests, responses and the domain types used by the plan template."""
 
 from datetime import date, time
 from typing import Annotated, Literal, Self
@@ -7,6 +7,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictBool,
     field_serializer,
     field_validator,
     model_validator,
@@ -77,3 +78,41 @@ class PlannedActionDraft(BaseModel):
     activity: str
     planned_minutes: int
     window: TimeWindow
+
+
+class ConsentText(BaseModel):
+    version: str
+    text_markdown: str
+
+
+class ConsentRequest(BaseModel):
+    consent_version: str
+
+
+class StepResponse(BaseModel):
+    onboarding_step: str
+
+
+class ReadinessRequest(BaseModel):
+    # Health answers: used to decide on a pause, then dropped. Never stored or printed.
+    answers: list[StrictBool] = Field(min_length=4, max_length=4, repr=False)
+
+
+class ReadinessResponse(BaseModel):
+    paused: bool
+    onboarding_step: str
+
+
+class ClearPauseRequest(BaseModel):
+    confirmed: StrictBool
+
+    @field_validator("confirmed")
+    @classmethod
+    def _must_confirm(cls, value: bool) -> bool:
+        if not value:
+            raise ValueError("Confirmation is required")
+        return value
+
+
+class ClearPauseResponse(BaseModel):
+    paused: bool

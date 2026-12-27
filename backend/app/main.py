@@ -4,8 +4,10 @@ from fastapi import APIRouter, FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.api.auth import router as auth_router
+from app.api.cookies import send_refreshed_cookie
 from app.api.errors import register_error_handling
 from app.api.health import router as health_router
+from app.api.onboarding import router as onboarding_router
 from app.config import settings
 
 OAUTH_CALLBACK_PATH = "/api/auth/google/callback"
@@ -40,10 +42,13 @@ def create_app() -> FastAPI:
         https_only=settings.app_env != "development",
     )
     register_error_handling(app)
+    # Added after the error middlewares so it wraps them, and error responses get the cookie.
+    app.middleware("http")(send_refreshed_cookie)
 
     api_router = APIRouter(prefix="/api")
     api_router.include_router(health_router)
     api_router.include_router(auth_router)
+    api_router.include_router(onboarding_router)
     app.include_router(api_router)
 
     return app

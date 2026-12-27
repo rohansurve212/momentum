@@ -12,6 +12,7 @@ from sqlalchemy.exc import DBAPIError, OperationalError, SQLAlchemyError
 from starlette.exceptions import HTTPException
 
 from app.api.cookies import clear_session_cookie
+from app.tools.onboarding import ConsentVersionMismatch, NoActiveReadinessPause, WrongStep
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,20 @@ def _handle_not_authenticated(request: Request, exc: NotAuthenticated) -> JSONRe
     response = error_response(401, "not_authenticated", "Sign in required")
     clear_session_cookie(response)
     return response
+
+
+def _handle_wrong_step(request: Request, exc: WrongStep) -> JSONResponse:
+    return error_response(
+        409, "wrong_step", "Not available at this step", current_step=exc.current_step
+    )
+
+
+def _handle_no_readiness_pause(request: Request, exc: NoActiveReadinessPause) -> JSONResponse:
+    return error_response(409, "no_active_readiness_pause", "No active readiness pause")
+
+
+def _handle_consent_version(request: Request, exc: ConsentVersionMismatch) -> JSONResponse:
+    return error_response(422, "consent_version_mismatch", "The consent text has changed")
 
 
 def _handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -124,6 +139,9 @@ async def _handle_unhandled_errors(request: Request, call_next: CallNext) -> Res
 def register_error_handling(app: FastAPI) -> None:
     app.exception_handler(NotAuthenticated)(_handle_not_authenticated)
     app.exception_handler(RequestValidationError)(_handle_validation_error)
+    app.exception_handler(WrongStep)(_handle_wrong_step)
+    app.exception_handler(NoActiveReadinessPause)(_handle_no_readiness_pause)
+    app.exception_handler(ConsentVersionMismatch)(_handle_consent_version)
     app.exception_handler(HTTPException)(_handle_http_exception)
     app.exception_handler(SQLAlchemyError)(_handle_database_error)
     # The last middleware added runs first, so it also covers the CSRF check.

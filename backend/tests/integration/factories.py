@@ -5,10 +5,27 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Base, Pause, Profile, User, UserSession
+from app.tools.auth import create_session
+
+COOKIE = "momentum_session"
+CSRF = {"X-Requested-With": "momentum"}
+
+
+def freeze(monkeypatch: pytest.MonkeyPatch, now: datetime) -> None:
+    monkeypatch.setattr("app.tools.auth.utc_now", lambda: now)
+
+
+def sign_in(db: Session, client: TestClient, **user_fields: Any) -> str:
+    """Add a user with a session, commit both, and put the cookie on `client`."""
+    token = create_session(db, add_user(db, **user_fields).id)
+    db.commit()
+    client.cookies.set(COOKIE, token)
+    return token
 
 
 def make_user(**overrides: Any) -> User:

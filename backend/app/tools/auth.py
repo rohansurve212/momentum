@@ -39,7 +39,7 @@ def is_email_allowed(email: str) -> bool:
 def get_or_create_user_from_google(
     db: Session, sub: str, email: str, email_verified: bool, display_name: str | None
 ) -> SessionUser:
-    """Find the user by `sub` or add one. The caller commits."""
+    """Find the user by `sub` or add one. A helper: the caller commits."""
     if not email_verified:
         raise EmailNotVerified
     email = email.lower()
@@ -77,7 +77,9 @@ def complete_google_sign_in(db: Session, identity: GoogleIdentity) -> SignInResu
         )
     except AccountConflict:
         return SignInResult(failure="account_conflict")
-    return SignInResult(token=create_session(db, user.id))
+    token = create_session(db, user.id)
+    db.commit()
+    return SignInResult(token=token)
 
 
 def utc_now() -> datetime:
@@ -89,6 +91,7 @@ def _hash_token(token: str) -> str:
 
 
 def create_session(db: Session, user_id: uuid.UUID) -> str:
+    """A helper: the caller commits."""
     token = secrets.token_urlsafe(32)
     now = utc_now()
     db.add(
@@ -100,7 +103,7 @@ def create_session(db: Session, user_id: uuid.UUID) -> str:
             expires_at=now + SESSION_LIFETIME,
         )
     )
-    db.commit()
+    db.flush()
     return token
 
 
