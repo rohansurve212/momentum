@@ -1,4 +1,4 @@
-"""Sessions. Only the SHA-256 of a token is ever stored."""
+"""Sign-in and sessions. Only the SHA-256 of a session token is ever stored."""
 
 import hashlib
 import secrets
@@ -6,13 +6,78 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, exists, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import Pause, User, UserSession
-from app.schemas.auth import SessionLookup, SessionUser
+from app.schemas.auth import GoogleIdentity, SessionLookup, SessionUser, SignInResult
 
 SESSION_LIFETIME = timedelta(days=30)
 REFRESH_AFTER = timedelta(days=1)
+
+
+class EmailNotVerified(Exception):
+    pass
+
+
+class AccountConflict(Exception):
+    """The email already belongs to a user with a different `google_sub`."""
+
+
+def parse_allowed_emails(raw: str) -> frozenset[str]:
+    return frozenset(email.strip().lower() for email in raw.split(",") if email.strip())
+
+
+_ALLOWED_EMAILS = parse_allowed_emails(settings.allowed_emails)
+
+
+def is_email_allowed(email: str) -> bool:
+    return email.lower() in _ALLOWED_EMAILS
+
+
+def get_or_create_user_from_google(
+    db: Session, sub: str, email: str, email_verified: bool, display_name: str | None
+) -> SessionUser:
+    """Find the user by `sub` or add one. The caller commits."""
+    if not email_verified:
+        raise EmailNotVerified
+    email = email.lower()
+    retried = False
+    while True:
+        user = db.scalar(select(User).where(User.google_sub == sub))
+        email_owner = db.scalar(select(User.id).where(User.email == email))
+        if email_owner is not None and (user is None or user.id != email_owner):
+            raise AccountConflict
+        try:
+            with db.begin_nested():
+                if user is None:
+                    user = User(google_sub=sub, email=email, display_name=display_name)
+                    db.add(user)
+                else:
+                    user.email = email
+                    user.display_name = display_name or user.display_name
+            return SessionUser.model_validate(user)
+        except IntegrityError:
+            # A concurrent sign-in saved the same `sub` or email first: look again, once.
+            if retried:
+                raise
+            retried = True
+
+
+def complete_google_sign_in(db: Session, identity: GoogleIdentity) -> SignInResult:
+    """Check the identity, then save the user and a new session in one transaction."""
+    if not identity.email_verified:
+        return SignInResult(failure="email_not_verified")
+    if not is_email_allowed(identity.email):
+        return SignInResult(failure="not_invited")
+    try:
+        user = get_or_create_user_from_google(
+            db, identity.sub, identity.email, identity.email_verified, identity.display_name
+        )
+    except AccountConflict:
+        return SignInResult(failure="account_conflict")
+    return SignInResult(token=create_session(db, user.id))
 
 
 def utc_now() -> datetime:

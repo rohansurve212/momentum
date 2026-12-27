@@ -61,14 +61,14 @@ def _handle_http_exception(request: Request, exc: HTTPException) -> JSONResponse
     )
 
 
-def _is_connection_failure(exc: SQLAlchemyError) -> bool:
+def is_connection_failure(exc: SQLAlchemyError) -> bool:
     if isinstance(exc, OperationalError):
         return True
     return isinstance(exc, DBAPIError) and exc.connection_invalidated
 
 
 def _handle_database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
-    unreachable = _is_connection_failure(exc)
+    unreachable = is_connection_failure(exc)
     # Anything else is a bug, so it is logged like any other unhandled exception.
     if not unreachable:
         _log_unhandled(request, exc)
