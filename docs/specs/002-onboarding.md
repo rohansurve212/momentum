@@ -59,7 +59,7 @@ Replace FastAPI's default 422 handler so responses contain only `loc` and `msg`.
 | `consent_version_mismatch` | 422 | Consent body has a version other than `CONSENT_VERSION` |
 | `not_found` | 404 | Unknown URL under `/api` |
 | `method_not_allowed` | 405 | Wrong HTTP method for a known URL |
-| `database_unavailable` | 503 | The database can't be reached (any route except `/api/health`) |
+| `database_unavailable` | 503 | The database can't be reached (any route except `/api/health`, and the Google callback, which redirects with `error=unavailable` instead) |
 | `internal_error` | 500 | Any unhandled exception. The response never includes exception details; the server log records the exception and the user id only |
  
 ---
@@ -94,6 +94,7 @@ Every failure redirects the browser to `FRONTEND_URL` + `/sign-in?error=<code>`,
 | Missing or invalid `state`, a failed code exchange, or an invalid ID token | `auth_failed` |
 | `email_verified` is not true | `email_not_verified` |
 | The email (new or updated) already belongs to a different user, i.e. a different `google_sub` | `account_conflict` (see OQ-1) |
+| Google can't be reached (a network error or timeout at login or during the code exchange), or the database can't be reached during the callback | `unavailable` |
  
 Not invited is the one exception: it redirects to `/not-invited`, as in step 3.3 of the flow.
  
@@ -141,6 +142,7 @@ New environment variables (placeholders in `.env.example`, real values only in `
 ### Code layout
  
 - `app/tools/auth.py`:
+  - `complete_google_sign_in(db, identity) -> SignInResult`: checks `email_verified`, then the allowlist, then finds or creates the user and creates the session, in one transaction. The callback route calls only this tool
   - `is_email_allowed(email)`
   - `get_or_create_user_from_google(sub, email, email_verified, display_name)`
   - `create_session(user_id) -> token`

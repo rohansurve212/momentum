@@ -126,6 +126,8 @@ S7 depends on nothing, so it fits any short session.
 
 **Carry-over from S4:** when a request refreshes a session and then returns an error (for example a 409), the refreshed cookie must still be sent. Set it on every response for that request, error responses included, and add a test.
 
+**Carry-over from S5:** `create_session` commits inside itself, so `complete_google_sign_in` is only atomic because the session is created last (tests guard this). Before S8 adds more multi-step tools, move to one rule: only the outermost tool function a route calls commits; helpers such as `create_session` flush but never commit. Keep the S5 atomicity tests passing.
+
 ## S9: Profile endpoint and validation
 
 **Spec 002 sections:** Step 3 (body, field rules, built-in activities, custom labels, save behaviour), Decisions OQ-3 and OQ-4.
