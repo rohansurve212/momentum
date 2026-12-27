@@ -71,6 +71,22 @@ def make_profile(user_id: uuid.UUID, **overrides: Any) -> Profile:
     return Profile(**(values | overrides))
 
 
+def profile_body(**overrides: Any) -> dict[str, Any]:
+    """A valid `PUT /api/onboarding/profile` body."""
+    values: dict[str, Any] = {
+        "goal": "energy",
+        "activities": ["walking", "yoga", "Pickleball"],
+        "preferred_days": [0, 2, 4],
+        "default_window": {"start": "07:00", "end": "09:00"},
+        "day_windows": {"5": {"start": "09:00", "end": "11:00"}},
+        "realistic_minutes": 20,
+        "fallback": {"activity": "walking", "minutes": 10},
+        "timezone": "America/Toronto",
+        "quiet_hours": {"start": "21:00", "end": "07:00"},
+    }
+    return values | overrides
+
+
 def make_pause(user_id: uuid.UUID, **overrides: Any) -> Pause:
     values: dict[str, Any] = {"user_id": user_id, "reason": "travel"}
     return Pause(**(values | overrides))

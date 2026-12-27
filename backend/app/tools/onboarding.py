@@ -6,12 +6,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import REPO_ROOT
-from app.models import Pause, User
+from app.models import Pause, Profile, User
 from app.schemas.onboarding import (
     ClearPauseRequest,
     ClearPauseResponse,
     ConsentRequest,
     ConsentText,
+    ProfileRequest,
     ReadinessRequest,
     ReadinessResponse,
     StepResponse,
@@ -80,6 +81,32 @@ def submit_readiness(
     user.onboarding_step = "profile"
     db.commit()
     return ReadinessResponse(paused=paused, onboarding_step="profile")
+
+
+def save_profile(db: Session, user_id: uuid.UUID, request: ProfileRequest) -> StepResponse:
+    user = lock_user_at_step(db, user_id, "profile")
+    db.add(
+        Profile(
+            user_id=user_id,
+            goal=request.goal,
+            activities=request.activities,
+            preferred_days=request.preferred_days,
+            default_window_start=request.default_window.start,
+            default_window_end=request.default_window.end,
+            day_windows={
+                day: window.model_dump(mode="json") for day, window in request.day_windows.items()
+            },
+            realistic_minutes=request.realistic_minutes,
+            fallback_activity=request.fallback.activity,
+            fallback_minutes=request.fallback.minutes,
+        )
+    )
+    user.timezone = request.timezone
+    user.quiet_hours_start = request.quiet_hours.start
+    user.quiet_hours_end = request.quiet_hours.end
+    user.onboarding_step = "plan"
+    db.commit()
+    return StepResponse(onboarding_step="plan")
 
 
 def clear_readiness_pause(

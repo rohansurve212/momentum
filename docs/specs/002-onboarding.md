@@ -253,7 +253,7 @@ Behaviour:
  
 ### Step 3: Profile
  
-`PUT /api/onboarding/profile`. Validation is done by Pydantic models in `app/schemas/onboarding.py`, called from the tool layer. The frontend validates too, for convenience only.
+`PUT /api/onboarding/profile`. Validation is done by Pydantic models in `app/schemas/onboarding.py`, used as the route's request body (as in S8), so an invalid body returns 422 before the step check. The frontend validates too, for convenience only. Error messages never include the submitted value. `goal`, `day_windows` and `fallback.minutes` may be omitted (`null`, `{}`, `10`); every other field is required. Weekdays and minutes must be JSON integers, not strings or booleans.
  
 Body:
  
@@ -280,7 +280,7 @@ Body:
 | `day_windows` | Optional per-day override | Object, may be empty. Keys are `"0"` to `"6"`; each value follows the `default_window` rules. Stored as given |
 | `realistic_minutes` | Single choice | "On a busy day, how long can you realistically be active?" One of 10 / 15 / 20 / 30 / 45 |
 | `fallback` | Activity and minutes | Label: "Your plan B when time is short". `activity` is one of the submitted `activities` or `walking`; `minutes` is 5–30, default 10 |
-| `timezone` | Prefilled from the browser (`Intl.DateTimeFormat().resolvedOptions().timeZone`); the user confirms | Must load with `zoneinfo.ZoneInfo` |
+| `timezone` | Prefilled from the browser (`Intl.DateTimeFormat().resolvedOptions().timeZone`); the user confirms | Must exactly match a name in `zoneinfo.available_timezones()` (case-sensitive), computed once at startup |
 | `quiet_hours` | Two time pickers, default 21:00–07:00 | Valid times; may cross midnight; `start` must not equal `end` (see OQ-4) |
  
 Built-in activity keys and their labels:
@@ -298,10 +298,11 @@ Built-in activity keys and their labels:
  
 Custom labels:
  
-- Trim the label and collapse repeated spaces.
-- The result must be 2–30 characters, each a letter or digit (`str.isalnum()`, so accented letters are allowed; see OQ-3), a space or a hyphen.
-- It must not equal a built-in key or label when compared case-insensitively. The frontend offers the built-in instead.
+- Normalise to Unicode NFC, trim, and collapse repeated ordinary spaces. Tabs and newlines are rejected.
+- The result must be 2–30 characters. Each character is a letter, a digit, a combining mark (so scripts such as Devanagari and Tamil work; see OQ-3), a space or a hyphen, and at least one character is a letter or digit.
+- A label exactly equal to a built-in key (`yoga`) is that built-in. Any other spelling that matches a built-in key or label case-insensitively (`Yoga`, `Bodyweight exercises`) is rejected; the frontend offers the built-in instead.
 - It is stored exactly as cleaned.
+- `fallback.activity` must exactly match one of the cleaned activities, or be the key `walking`.
  
 Save behaviour (one transaction):
  
@@ -546,7 +547,7 @@ Hypothesis properties, over valid profiles and any `today_local`:
 | --- | --- | --- |
 | OQ-1 | What happens if a Google account with a new `google_sub` has an email that another user already has (e.g. a deleted and recreated Google account)? | Reject with `account_conflict`; create and change nothing; resolve by hand |
 | OQ-2 | Should removing someone from `ALLOWED_EMAILS` end their existing sessions? | No. The allowlist is checked at sign-in only; to remove someone immediately, delete their `sessions` rows by hand |
-| OQ-3 | May custom activity labels contain accented and non-Latin letters? | Yes. `str.isalnum()` allows them |
+| OQ-3 | May custom activity labels contain accented and non-Latin letters? | Yes. Labels are normalised to NFC and may contain letters, digits and combining marks (plain `str.isalnum()` would reject combining marks, e.g. in Devanagari or Tamil). Known limitation: zero-width joiners (needed in some Persian and Sinhala words) are rejected; allow them if a real user needs it |
 | OQ-4 | May quiet hours start and end at the same time? | No. Equal times are ambiguous (no quiet hours, or all day), so they are rejected |
 | OQ-5 | If the date changes between preview and confirm, should the backend re-plan silently or ask the user? | Neither: confirm returns `plan_stale` and the frontend fetches a new preview, so the user sees and confirms the real plan |
 | OQ-6 | What happens when `CONSENT_VERSION` changes and a user agreed to an older version? | Deferred to Week 3, when version `2027-01-v2` (hosting provider, country and email provider) ships before deployment. A Week 3 slice adds `consent_required` to `/api/me`, makes the step guard send those users to the consent screen, and lets `POST /api/onboarding/consent` accept them at any step. Not built in Week 1, because only one consent version exists |
