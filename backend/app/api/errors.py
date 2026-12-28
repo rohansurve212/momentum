@@ -12,7 +12,13 @@ from sqlalchemy.exc import DBAPIError, OperationalError, SQLAlchemyError
 from starlette.exceptions import HTTPException
 
 from app.api.cookies import clear_session_cookie
-from app.tools.onboarding import ConsentVersionMismatch, NoActiveReadinessPause, WrongStep
+from app.tools.onboarding import (
+    ConsentVersionMismatch,
+    InvalidPlan,
+    NoActiveReadinessPause,
+    PlanStale,
+    WrongStep,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +63,15 @@ def _handle_no_readiness_pause(request: Request, exc: NoActiveReadinessPause) ->
 
 def _handle_consent_version(request: Request, exc: ConsentVersionMismatch) -> JSONResponse:
     return error_response(422, "consent_version_mismatch", "The consent text has changed")
+
+
+def _handle_plan_stale(request: Request, exc: PlanStale) -> JSONResponse:
+    return error_response(409, "plan_stale", "The plan dates have changed")
+
+
+def _handle_invalid_plan(request: Request, exc: InvalidPlan) -> JSONResponse:
+    fields = [error.model_dump() for error in exc.errors]
+    return error_response(422, "validation_error", "Invalid input", fields=fields)
 
 
 def _handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -142,6 +157,8 @@ def register_error_handling(app: FastAPI) -> None:
     app.exception_handler(WrongStep)(_handle_wrong_step)
     app.exception_handler(NoActiveReadinessPause)(_handle_no_readiness_pause)
     app.exception_handler(ConsentVersionMismatch)(_handle_consent_version)
+    app.exception_handler(PlanStale)(_handle_plan_stale)
+    app.exception_handler(InvalidPlan)(_handle_invalid_plan)
     app.exception_handler(HTTPException)(_handle_http_exception)
     app.exception_handler(SQLAlchemyError)(_handle_database_error)
     # The last middleware added runs first, so it also covers the CSRF check.

@@ -6,7 +6,7 @@ from datetime import UTC, time
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.onboarding import ProfileRequest, TimeWindow
+from app.schemas.onboarding import PlannedActionDraft, ProfileRequest, TimeWindow
 
 from .factories import make_profile, make_window, profile_values
 
@@ -117,3 +117,19 @@ def test_omitted_optional_fields_take_their_defaults() -> None:
     profile = ProfileRequest.model_validate(values)
 
     assert (profile.goal, profile.day_windows, profile.fallback.minutes) == (None, {}, 10)
+
+
+@pytest.mark.parametrize(("minutes", "valid"), [(4, False), (5, True), (180, True), (181, False)])
+def test_drafts_allow_5_to_180_minutes(minutes: int, valid: bool) -> None:
+    values = {
+        "local_date": "2026-12-22",
+        "activity": "walking",
+        "planned_minutes": minutes,
+        "window": make_window("07:00", "08:00"),
+    }
+
+    if valid:
+        assert PlannedActionDraft.model_validate(values).planned_minutes == minutes
+    else:
+        with pytest.raises(ValidationError):
+            PlannedActionDraft.model_validate(values)

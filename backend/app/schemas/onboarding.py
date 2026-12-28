@@ -223,7 +223,7 @@ class PlannedActionDraft(BaseModel):
 
     local_date: date
     activity: str
-    planned_minutes: int
+    planned_minutes: int = Field(ge=5, le=180)
     window: TimeWindow
 
 
