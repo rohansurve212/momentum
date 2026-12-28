@@ -5,9 +5,12 @@ import { ActivitiesField } from "../components/ActivitiesField";
 import { ChoiceGroup } from "../components/ChoiceGroup";
 import { DayWindows } from "../components/DayWindows";
 import { FallbackField, type FallbackChoice } from "../components/FallbackField";
+import { TimeRangeInputs } from "../components/TimeRangeInputs";
 import { WindowField } from "../components/WindowField";
 import { GOALS, REALISTIC_MINUTES, WEEKDAYS } from "../profile/options";
-import { NO_WINDOW, type WindowChoice } from "../profile/windows";
+import { browserTimeZone, timeZoneOptions } from "../profile/timeZones";
+import { NO_WINDOW, type TimeRange, type WindowChoice } from "../profile/windows";
+import forms from "../styles/forms.module.css";
 
 export function Profile() {
   const [goal, setGoal] = useState<Goal | null>(null);
@@ -17,6 +20,10 @@ export function Profile() {
   const [defaultWindow, setDefaultWindow] = useState<WindowChoice>(NO_WINDOW);
   const [dayWindows, setDayWindows] = useState<Record<number, WindowChoice>>({});
   const [fallback, setFallback] = useState<FallbackChoice>({ activity: "walking", minutes: "10" });
+
+  const [detectedZone] = useState(browserTimeZone);
+  const [timeZone, setTimeZone] = useState(detectedZone);
+  const [quietHours, setQuietHours] = useState<TimeRange>({ start: "21:00", end: "07:00" });
 
   function changeActivities(next: string[]) {
     setActivities(next);
@@ -66,6 +73,25 @@ export function Profile() {
         />
         <DayWindows days={days} value={dayWindows} onChange={setDayWindows} />
         <FallbackField activities={activities} value={fallback} onChange={setFallback} />
+        <label className={forms.stacked}>
+          Time zone
+          <select
+            className={forms.control}
+            value={timeZone}
+            onChange={(event) => setTimeZone(event.target.value)}
+          >
+            {timeZoneOptions(detectedZone).map((zone) => (
+              <option key={zone} value={zone}>
+                {zone}
+              </option>
+            ))}
+          </select>
+        </label>
+        <fieldset className={forms.group}>
+          <legend>Quiet hours</legend>
+          <p>No reminders during these hours. They can run past midnight.</p>
+          <TimeRangeInputs value={quietHours} onChange={setQuietHours} />
+        </fieldset>
       </form>
     </main>
   );

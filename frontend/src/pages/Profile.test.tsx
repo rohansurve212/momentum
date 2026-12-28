@@ -40,6 +40,7 @@ describe("Profile", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     vi.resetAllMocks();
   });
 
@@ -176,5 +177,25 @@ describe("Profile", () => {
     fireEvent.click(checkbox("Yoga"));
 
     expect(activity.value).toBe("walking");
+  });
+
+  it.each(["America/Toronto", "UTC"])("prefills the browser's time zone, %s", async (zone) => {
+    const options = new Intl.DateTimeFormat().resolvedOptions();
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+      ...options,
+      timeZone: zone,
+    });
+
+    await renderProfile();
+
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Time zone" }).value).toBe(zone);
+  });
+
+  it("starts quiet hours at 21:00 to 07:00", async () => {
+    await renderProfile();
+    const quiet = within(screen.getByRole("group", { name: "Quiet hours" }));
+
+    expect(quiet.getByLabelText<HTMLInputElement>("Start").value).toBe("21:00");
+    expect(quiet.getByLabelText<HTMLInputElement>("End").value).toBe("07:00");
   });
 });
