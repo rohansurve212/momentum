@@ -20,6 +20,11 @@ const SIMPLE_FIELDS = [
   "quiet_hours",
 ];
 
+/** A backend message without Pydantic's prefix. */
+export function cleanMessage(msg: string): string {
+  return msg.replace(/^Value error, /, "");
+}
+
 /** `activities` and `days` are what was sent and shown, to resolve the positions in `loc`. */
 function fieldFor(loc: FieldError["loc"], activities: string[], days: number[]): string | null {
   const [root, name, part] = loc;
@@ -43,7 +48,7 @@ export function toProfileErrors(
 ): ProfileErrors {
   const errors: ProfileErrors = { byField: {}, general: [] };
   for (const { loc, msg } of fields) {
-    const message = msg.replace(/^Value error, /, "");
+    const message = cleanMessage(msg);
     const field = fieldFor(loc, activities, days);
     if (field === null) {
       errors.general.push(message);

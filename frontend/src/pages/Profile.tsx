@@ -10,7 +10,12 @@ import { FallbackField, type FallbackChoice } from "../components/FallbackField"
 import { FieldError } from "../components/FieldError";
 import { TimeRangeInputs } from "../components/TimeRangeInputs";
 import { WindowField } from "../components/WindowField";
-import { fieldId, toProfileErrors, type ProfileErrors } from "../profile/errors";
+import {
+  fieldId,
+  summaryItems,
+  toProfileErrors,
+  type ProfileErrors,
+} from "../profile/errors";
 import { GOALS, REALISTIC_MINUTES, WEEKDAYS } from "../profile/options";
 import { browserTimeZone, timeZoneOptions } from "../profile/timeZones";
 import {
@@ -108,7 +113,7 @@ export function Profile() {
   return (
     <main>
       <h1>Your profile</h1>
-      {failure && <ErrorSummary errors={failure} />}
+      {failure && <ErrorSummary errors={failure} items={summaryItems(failure.byField)} />}
       <form autoComplete="off" onSubmit={(event) => void save(event)}>
         <ChoiceGroup
           id={fieldId("goal")}

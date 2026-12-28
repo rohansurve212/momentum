@@ -170,7 +170,9 @@ def preview_first_plan(db: Session, user_id: uuid.UUID) -> PlanPreview:
     today = _today_local(user)
     start, end = first_plan_range(today, profile.preferred_days)
     return PlanPreview(
-        range=PlanRange(start=start, end=end), sessions=build_first_plan(profile, today)
+        range=PlanRange(start=start, end=end),
+        activities=profile.activities,
+        sessions=build_first_plan(profile, today),
     )
 
 

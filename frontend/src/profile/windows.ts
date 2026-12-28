@@ -22,3 +22,9 @@ export function toTimeRange(choice: WindowChoice): TimeRange {
   const { start, end } = preset && preset.value !== "custom" ? preset : choice;
   return { start: toHHMM(start), end: toHHMM(end) };
 }
+
+/** The preset with exactly these times, or custom. */
+export function toWindowChoice({ start, end }: TimeRange): WindowChoice {
+  const preset = WINDOW_PRESETS.find((option) => option.start === start && option.end === end);
+  return { preset: preset?.value ?? "custom", start, end };
+}

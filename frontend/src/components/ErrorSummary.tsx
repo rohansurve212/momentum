@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 
-import { fieldId, summaryItems, type ProfileErrors } from "../profile/errors";
+import { fieldId } from "../profile/errors";
 import forms from "../styles/forms.module.css";
 
 /** Moves focus to the field itself, or to the first control of a group. */
@@ -16,11 +16,19 @@ function focusField(event: MouseEvent, id: string) {
   target?.focus();
 }
 
+interface ErrorSummaryProps {
+  errors: {
+    /** Problems that belong to no field on screen. */
+    general: string[];
+  };
+  /** One link per field with a problem; `key` is what `fieldId` was given for the field. */
+  items: { key: string; text: string }[];
+}
+
 /** What went wrong with the last save. Takes focus each time `errors` is a new object. */
-export function ErrorSummary({ errors }: { errors: ProfileErrors }) {
+export function ErrorSummary({ errors, items }: ErrorSummaryProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), [errors]);
-  const items = summaryItems(errors.byField);
 
   return (
     <div ref={ref} role="alert" tabIndex={-1} className={forms.error}>

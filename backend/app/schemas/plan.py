@@ -31,6 +31,8 @@ class PlanRange(BaseModel):
 
 class PlanPreview(BaseModel):
     range: PlanRange
+    # The user's full list, in their order, not only the scheduled ones.
+    activities: list[str]
     sessions: list[PlannedActionDraft]
 
 
