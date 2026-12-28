@@ -1,4 +1,4 @@
-/** Temporary: S12 and S13 replace these screens. */
+/** Temporary: S13b replaces this screen. */
 export function StepPlaceholder({ title }: { title: string }) {
   return (
     <main>

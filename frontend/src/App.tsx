@@ -5,6 +5,7 @@ import { setUnauthorizedHandler } from "./api/client";
 import { Consent } from "./pages/Consent";
 import { NotFound } from "./pages/NotFound";
 import { NotInvited } from "./pages/NotInvited";
+import { PlanPreview } from "./pages/PlanPreview";
 import { Profile } from "./pages/Profile";
 import { Readiness } from "./pages/Readiness";
 import { SignIn } from "./pages/SignIn";
@@ -26,7 +27,7 @@ export function App() {
         <Route path={STEP_PATHS.consent} element={<Consent />} />
         <Route path={STEP_PATHS.readiness} element={<Readiness />} />
         <Route path={STEP_PATHS.profile} element={<Profile />} />
-        <Route path={STEP_PATHS.plan} element={<StepPlaceholder title="Your plan" />} />
+        <Route path={STEP_PATHS.plan} element={<PlanPreview />} />
         <Route path={STEP_PATHS.complete} element={<StepPlaceholder title="Momentum" />} />
       </Route>
       <Route path="/sign-in" element={<SignIn />} />

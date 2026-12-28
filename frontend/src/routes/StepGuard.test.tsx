@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import type { OnboardingStep } from "../api/auth";
-import { errorResponse, jsonResponse, makeConsent, makeMe } from "../test/factories";
+import {
+  errorResponse,
+  jsonResponse,
+  makeConsent,
+  makeMe,
+  makePreview,
+} from "../test/factories";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -17,12 +23,13 @@ function renderAt(path: string) {
 }
 
 function signedInAt(step: OnboardingStep) {
+  const bodies: Record<string, unknown> = {
+    "/api/me": makeMe({ onboarding_step: step }),
+    "/api/onboarding/consent": makeConsent(),
+    "/api/onboarding/plan/preview": makePreview(),
+  };
   fetchMock.mockImplementation((input) =>
-    Promise.resolve(
-      input === "/api/me"
-        ? jsonResponse(200, makeMe({ onboarding_step: step }))
-        : jsonResponse(200, makeConsent()),
-    ),
+    Promise.resolve(jsonResponse(200, bodies[input as string])),
   );
 }
 

@@ -3,7 +3,13 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
-import { errorResponse, jsonResponse, makeMe, validationResponse } from "../test/factories";
+import {
+  errorResponse,
+  jsonResponse,
+  makeMe,
+  makePreview,
+  validationResponse,
+} from "../test/factories";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -42,9 +48,12 @@ function fillRequired() {
   fireEvent.click(screen.getByRole("radio", { name: /^Morning/ }));
 }
 
+/** The plan screen asks for a preview as soon as it opens. */
+const expectPreview = () =>
+  fetchMock.mockResolvedValueOnce(jsonResponse(200, makePreview()));
+
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
 const requestedPaths = () => fetchMock.mock.calls.map(([path]) => path);
-const sentBody = (): unknown => JSON.parse(fetchMock.mock.lastCall![1]!.body as string);
 
 /** The text a screen reader adds to `element`, from `aria-describedby`. */
 function description(element: Element): string {
@@ -229,15 +238,14 @@ describe("Profile", () => {
     fireEvent.change(wednesday.getByLabelText("Start"), { target: { value: "16:00:00" } });
     fireEvent.change(wednesday.getByLabelText("End"), { target: { value: "17:30" } });
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { onboarding_step: "plan" }));
+    expectPreview();
 
     save();
 
     expect(await screen.findByRole("heading", { name: "Your plan" })).toBeTruthy();
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/onboarding/profile",
-      expect.objectContaining({ method: "PUT" }),
-    );
-    expect(sentBody()).toEqual({
+    const [path, init] = fetchMock.mock.calls[1];
+    expect([path, init?.method]).toEqual(["/api/onboarding/profile", "PUT"]);
+    expect(JSON.parse(init?.body as string)).toEqual({
       goal: null,
       activities: ["yoga", "Pickleball"],
       preferred_days: [0, 2],
@@ -282,6 +290,7 @@ describe("Profile", () => {
     fireEvent.change(customInput(), { target: { value: "" } });
     expect(description(customInput())).toBe("");
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { onboarding_step: "plan" }));
+    expectPreview();
     save();
 
     expect(await screen.findByRole("heading", { name: "Your plan" })).toBeTruthy();
@@ -426,6 +435,7 @@ describe("Profile", () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse(409, { error: { code: "wrong_step", current_step: "plan" } }),
     );
+    expectPreview();
 
     save();
 

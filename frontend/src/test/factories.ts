@@ -1,6 +1,7 @@
 import type { Me } from "../api/auth";
 import type { FieldError } from "../api/client";
 import type { ConsentText } from "../api/onboarding";
+import type { PlanPreview, PlanSession } from "../api/plan";
 
 export function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -34,6 +35,32 @@ export function makeConsent(overrides: Partial<ConsentText> = {}): ConsentText {
   return {
     version: "2026-12-v1",
     text_markdown: "# Before you start\n\nSelect **I agree** to continue.",
+    ...overrides,
+  };
+}
+
+export function makeSession(overrides: Partial<PlanSession> = {}): PlanSession {
+  return {
+    local_date: "2026-12-22",
+    activity: "walking",
+    planned_minutes: 20,
+    window: { start: "07:00", end: "09:00" },
+    ...overrides,
+  };
+}
+
+export function makePreview(overrides: Partial<PlanPreview> = {}): PlanPreview {
+  return {
+    range: { start: "2026-12-22", end: "2026-12-27" },
+    activities: ["walking", "yoga", "Pickleball"],
+    sessions: [
+      makeSession(),
+      makeSession({
+        local_date: "2026-12-24",
+        activity: "yoga",
+        window: { start: "09:15", end: "10:00" },
+      }),
+    ],
     ...overrides,
   };
 }
