@@ -33,6 +33,7 @@ export function Profile() {
   const [pending, setPending] = useState(false);
   const [goal, setGoal] = useState<Goal | null>(null);
   const [activities, setActivities] = useState<string[]>([]);
+  const [draft, setDraft] = useState("");
   const [days, setDays] = useState<number[]>([]);
   const [minutes, setMinutes] = useState<number | null>(null);
   const [defaultWindow, setDefaultWindow] = useState<WindowChoice>(NO_WINDOW);
@@ -64,9 +65,13 @@ export function Profile() {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    // Checkbox groups have no `required`, so these two are checked here.
+    // The browser cannot check these, so they are checked here.
     const missing: ProfileErrors["byField"] = {};
     if (activities.length === 0) missing.activities = "Choose at least one activity";
+    // Saving now would silently drop what was typed.
+    if (draft.trim()) {
+      missing.custom_activity = "Select Add to include this activity, or clear the box.";
+    }
     if (days.length === 0) missing.preferred_days = "Choose at least one day";
     if (Object.keys(missing).length > 0) {
       showErrors({ byField: missing, general: [] });
@@ -132,6 +137,8 @@ export function Profile() {
           selected={activities}
           onChange={changeActivities}
           errors={errors.byField}
+          draft={draft}
+          onDraftChange={setDraft}
         />
         <ChoiceGroup
           legend="Days that suit you"

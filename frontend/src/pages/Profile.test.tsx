@@ -263,6 +263,26 @@ describe("Profile", () => {
     expect(requestedPaths()).toEqual(["/api/me"]);
   });
 
+  it("does not save while a typed activity has not been added", async () => {
+    await renderProfile();
+    fillRequired();
+    fireEvent.change(customInput(), { target: { value: "Padel" } });
+
+    save();
+
+    expect(description(customInput())).toBe(
+      "Select Add to include this activity, or clear the box.",
+    );
+    expect(requestedPaths()).toEqual(["/api/me"]);
+
+    fireEvent.change(customInput(), { target: { value: "" } });
+    expect(description(customInput())).toBe("");
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { onboarding_step: "plan" }));
+    save();
+
+    expect(await screen.findByRole("heading", { name: "Your plan" })).toBeTruthy();
+  });
+
   it("shows each backend message next to its field, using loc", async () => {
     await renderProfile();
     fillRequired();

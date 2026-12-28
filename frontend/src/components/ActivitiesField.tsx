@@ -11,14 +11,24 @@ interface ActivitiesFieldProps {
   selected: string[];
   onChange: (selected: string[]) => void;
   errors: Partial<Record<string, string>>;
+  /** Text in "Add your own" that has not been added yet. */
+  draft: string;
+  onDraftChange: (draft: string) => void;
 }
 
-export function ActivitiesField({ selected, onChange, errors }: ActivitiesFieldProps) {
+export function ActivitiesField({
+  selected,
+  onChange,
+  errors,
+  draft,
+  onDraftChange,
+}: ActivitiesFieldProps) {
   const inputId = useId();
   const errorId = useId();
-  const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState("");
   const full = selected.length >= MAX_ACTIVITIES;
+  // Gone as soon as the box is emptied, by adding or clearing.
+  const draftError = draft ? errors.custom_activity : undefined;
 
   function remove(activity: string) {
     onChange(selected.filter((item) => item !== activity));
@@ -39,7 +49,7 @@ export function ActivitiesField({ selected, onChange, errors }: ActivitiesFieldP
     } else {
       return;
     }
-    setDraft("");
+    onDraftChange("");
   }
 
   function addOnEnter(event: KeyboardEvent) {
@@ -70,13 +80,16 @@ export function ActivitiesField({ selected, onChange, errors }: ActivitiesFieldP
           type="text"
           className={forms.control}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => onDraftChange(event.target.value)}
           onKeyDown={addOnEnter}
+          aria-invalid={draftError ? true : undefined}
+          aria-describedby={draftError ? `${errorId}-draft` : undefined}
         />
         <button type="button" disabled={full} onClick={add}>
           Add
         </button>
       </div>
+      <FieldError id={`${errorId}-draft`} message={draftError} />
       <p role="status">{notice}</p>
       {full && <p>You can choose up to {MAX_ACTIVITIES} activities.</p>}
       {selected.length > 0 && (
