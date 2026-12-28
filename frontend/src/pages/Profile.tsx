@@ -5,11 +5,12 @@ import { putProfile, type Goal } from "../api/onboarding";
 import { ActivitiesField } from "../components/ActivitiesField";
 import { ChoiceGroup } from "../components/ChoiceGroup";
 import { DayWindows } from "../components/DayWindows";
+import { ErrorSummary } from "../components/ErrorSummary";
 import { FallbackField, type FallbackChoice } from "../components/FallbackField";
 import { FieldError } from "../components/FieldError";
 import { TimeRangeInputs } from "../components/TimeRangeInputs";
 import { WindowField } from "../components/WindowField";
-import { NO_ERRORS, toProfileErrors, type ProfileErrors } from "../profile/errors";
+import { fieldId, toProfileErrors, type ProfileErrors } from "../profile/errors";
 import { GOALS, REALISTIC_MINUTES, WEEKDAYS } from "../profile/options";
 import { browserTimeZone, timeZoneOptions } from "../profile/timeZones";
 import {
@@ -21,15 +22,12 @@ import {
 import { stepFromError, useStep } from "../routes/steps";
 import forms from "../styles/forms.module.css";
 
-const SAVE_FAILED = "That didn't save. Please try again.";
-const CHECK_ANSWERS = "Please check the highlighted answers.";
-
 export function Profile() {
   const { goToStep } = useStep();
   const timeZoneErrorId = useId();
   const quietErrorId = useId();
-  const [errors, setErrors] = useState<ProfileErrors>(NO_ERRORS);
-  const [message, setMessage] = useState<string | null>(null);
+  // What went wrong with the last save, if it failed.
+  const [failure, setFailure] = useState<ProfileErrors | null>(null);
   const [pending, setPending] = useState(false);
   const [goal, setGoal] = useState<Goal | null>(null);
   const [activities, setActivities] = useState<string[]>([]);
@@ -58,11 +56,6 @@ export function Profile() {
     }
   }
 
-  function showErrors(next: ProfileErrors) {
-    setErrors(next);
-    setMessage(Object.keys(next.byField).length > 0 ? CHECK_ANSWERS : SAVE_FAILED);
-  }
-
   async function save(event: FormEvent) {
     event.preventDefault();
     // The browser cannot check these, so they are checked here.
@@ -74,14 +67,13 @@ export function Profile() {
     }
     if (days.length === 0) missing.preferred_days = "Choose at least one day";
     if (Object.keys(missing).length > 0) {
-      showErrors({ byField: missing, general: [] });
+      setFailure({ byField: missing, general: [] });
       return;
     }
     // The browser's own `required` check covers this one.
     if (minutes === null) return;
 
-    setErrors(NO_ERRORS);
-    setMessage(null);
+    setFailure(null);
     setPending(true);
     try {
       const response = await putProfile({
@@ -105,84 +97,82 @@ export function Profile() {
         goToStep(step);
         return;
       }
-      if (error instanceof ApiError && error.fields?.length) {
-        showErrors(toProfileErrors(error.fields, activities, days));
-      } else {
-        setMessage(SAVE_FAILED);
-      }
+      const fields = error instanceof ApiError ? (error.fields ?? []) : [];
+      setFailure(toProfileErrors(fields, activities, days));
     }
     setPending(false);
   }
 
+  const byField = failure?.byField ?? {};
+
   return (
     <main>
       <h1>Your profile</h1>
-      {errors.general.length > 0 && (
-        <div role="alert" className={forms.error}>
-          {errors.general.map((text) => (
-            <p key={text}>{text}</p>
-          ))}
-        </div>
-      )}
+      {failure && <ErrorSummary errors={failure} />}
       <form autoComplete="off" onSubmit={(event) => void save(event)}>
         <ChoiceGroup
+          id={fieldId("goal")}
           legend="Your main goal (optional)"
           type="radio"
           options={GOALS}
           selected={[goal]}
           onChange={setGoal}
-          error={errors.byField.goal}
+          error={byField.goal}
         />
         <ActivitiesField
           selected={activities}
           onChange={changeActivities}
-          errors={errors.byField}
+          errors={byField}
           draft={draft}
           onDraftChange={setDraft}
         />
         <ChoiceGroup
+          id={fieldId("preferred_days")}
           legend="Days that suit you"
           type="checkbox"
           options={WEEKDAYS}
           selected={days}
           onChange={toggleDay}
-          error={errors.byField.preferred_days}
+          error={byField.preferred_days}
         />
         <ChoiceGroup
+          id={fieldId("realistic_minutes")}
           legend="On a busy day, how long can you realistically be active?"
           type="radio"
           required
           options={REALISTIC_MINUTES}
           selected={[minutes]}
           onChange={setMinutes}
-          error={errors.byField.realistic_minutes}
+          error={byField.realistic_minutes}
         />
         <WindowField
+          id={fieldId("default_window")}
           legend="When are you usually free?"
           value={defaultWindow}
           onChange={setDefaultWindow}
-          error={errors.byField.default_window}
+          error={byField.default_window}
         />
         <DayWindows
           days={days}
           value={dayWindows}
           onChange={setDayWindows}
-          errors={errors.byField}
+          errors={byField}
         />
         <FallbackField
           activities={activities}
           value={fallback}
           onChange={setFallback}
-          activityError={errors.byField.fallback_activity}
-          minutesError={errors.byField.fallback_minutes}
+          activityError={byField.fallback_activity}
+          minutesError={byField.fallback_minutes}
         />
         <label className={forms.stacked}>
           Time zone
           <select
+            id={fieldId("timezone")}
             className={forms.control}
             value={timeZone}
-            aria-invalid={errors.byField.timezone ? true : undefined}
-            aria-describedby={errors.byField.timezone ? timeZoneErrorId : undefined}
+            aria-invalid={byField.timezone ? true : undefined}
+            aria-describedby={byField.timezone ? timeZoneErrorId : undefined}
             onChange={(event) => setTimeZone(event.target.value)}
           >
             {timeZoneOptions(detectedZone).map((zone) => (
@@ -192,21 +182,17 @@ export function Profile() {
             ))}
           </select>
         </label>
-        <FieldError id={timeZoneErrorId} message={errors.byField.timezone} />
+        <FieldError id={timeZoneErrorId} message={byField.timezone} />
         <fieldset
+          id={fieldId("quiet_hours")}
           className={forms.group}
-          aria-describedby={errors.byField.quiet_hours ? quietErrorId : undefined}
+          aria-describedby={byField.quiet_hours ? quietErrorId : undefined}
         >
           <legend>Quiet hours</legend>
-          <FieldError id={quietErrorId} message={errors.byField.quiet_hours} />
+          <FieldError id={quietErrorId} message={byField.quiet_hours} />
           <p>No reminders during these hours. They can run past midnight.</p>
           <TimeRangeInputs value={quietHours} onChange={setQuietHours} />
         </fieldset>
-        {message && (
-          <p role="alert" className={forms.error}>
-            {message}
-          </p>
-        )}
         <button type="submit" className={forms.primary} disabled={pending}>
           Save and continue
         </button>

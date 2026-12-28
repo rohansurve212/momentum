@@ -1,3 +1,4 @@
+import { fieldId } from "../profile/errors";
 import { WEEKDAYS } from "../profile/options";
 import { NO_WINDOW, type WindowChoice } from "../profile/windows";
 import forms from "../styles/forms.module.css";
@@ -33,6 +34,7 @@ export function DayWindows({ days, value, onChange, errors }: DayWindowsProps) {
         </label>
         {day in value && (
           <WindowField
+            id={fieldId(`day_windows.${day}`)}
             legend={`Time on ${name}`}
             value={value[day]}
             error={errors[`day_windows.${day}`]}

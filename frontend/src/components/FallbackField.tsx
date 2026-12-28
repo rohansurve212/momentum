@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { fieldId } from "../profile/errors";
 import { activityLabel } from "../profile/labels";
 import forms from "../styles/forms.module.css";
 import { FieldError } from "./FieldError";
@@ -35,6 +36,7 @@ export function FallbackField({
       <label className={forms.stacked}>
         Activity
         <select
+          id={fieldId("fallback_activity")}
           className={forms.control}
           value={value.activity}
           aria-invalid={activityError ? true : undefined}
@@ -52,6 +54,7 @@ export function FallbackField({
       <label className={forms.stacked}>
         Minutes
         <input
+          id={fieldId("fallback_minutes")}
           type="number"
           required
           min={5}

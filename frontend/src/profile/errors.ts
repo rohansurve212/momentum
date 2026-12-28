@@ -1,5 +1,6 @@
 import type { FieldError } from "../api/client";
 import { activityLabel } from "./labels";
+import { WEEKDAYS } from "./options";
 
 export interface ProfileErrors {
   /** Keyed by field; `activity:<label>` and `day_windows.<day>` point at one entry. */
@@ -55,4 +56,35 @@ export function toProfileErrors(
     errors.byField[field] = earlier ? `${earlier}. ${text}` : text;
   }
   return errors;
+}
+
+// In the order the fields appear on screen. `null` where the message says enough by itself.
+const FIELD_NAMES: [key: string, name: string | null][] = [
+  ["goal", "Main goal"],
+  ["activities", "Activities"],
+  ["activity:", null],
+  ["custom_activity", null],
+  ["preferred_days", "Days"],
+  ["realistic_minutes", "Busy-day minutes"],
+  ["default_window", "Usual time"],
+  ...WEEKDAYS.map(
+    (day): [string, string] => [`day_windows.${day.value}`, `Time on ${day.label}`],
+  ),
+  ["fallback_activity", "Plan B activity"],
+  ["fallback_minutes", "Plan B minutes"],
+  ["timezone", "Time zone"],
+  ["quiet_hours", "Quiet hours"],
+];
+
+/** The id of the element on screen that an error belongs to. */
+export function fieldId(key: string): string {
+  return `field-${encodeURIComponent(key)}`;
+}
+
+export function summaryItems(byField: ProfileErrors["byField"]): { key: string; text: string }[] {
+  return FIELD_NAMES.flatMap(([field, name]) =>
+    Object.keys(byField)
+      .filter((key) => (field.endsWith(":") ? key.startsWith(field) : key === field))
+      .map((key) => ({ key, text: name ? `${name}: ${byField[key]}` : `${byField[key]}` })),
+  );
 }

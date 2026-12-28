@@ -5,6 +5,7 @@ import forms from "../styles/forms.module.css";
 import { FieldError } from "./FieldError";
 
 interface ChoiceGroupProps<T> {
+  id?: string;
   legend: string;
   type: "radio" | "checkbox";
   options: Option<T>[];
@@ -19,6 +20,7 @@ interface ChoiceGroupProps<T> {
 }
 
 export function ChoiceGroup<T>({
+  id,
   legend,
   type,
   options,
@@ -32,7 +34,7 @@ export function ChoiceGroup<T>({
   const name = useId();
   const errorId = useId();
   return (
-    <fieldset className={forms.group} aria-describedby={error ? errorId : undefined}>
+    <fieldset id={id} className={forms.group} aria-describedby={error ? errorId : undefined}>
       <legend>{legend}</legend>
       <FieldError id={errorId} message={error} />
       {options.map((option) => (

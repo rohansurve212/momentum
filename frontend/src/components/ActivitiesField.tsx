@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
 
+import { fieldId } from "../profile/errors";
 import { activityLabel, builtInFor, cleanLabel, foldCase } from "../profile/labels";
 import { ACTIVITIES, MAX_ACTIVITIES } from "../profile/options";
 import forms from "../styles/forms.module.css";
@@ -23,7 +24,7 @@ export function ActivitiesField({
   draft,
   onDraftChange,
 }: ActivitiesFieldProps) {
-  const inputId = useId();
+  const inputId = fieldId("custom_activity");
   const errorId = useId();
   const [notice, setNotice] = useState("");
   const full = selected.length >= MAX_ACTIVITIES;
@@ -62,6 +63,7 @@ export function ActivitiesField({
   return (
     <>
       <ChoiceGroup
+        id={fieldId("activities")}
         legend="Activities"
         type="checkbox"
         options={ACTIVITIES}
@@ -101,6 +103,7 @@ export function ActivitiesField({
                 <span className={forms.inline}>
                   {activityLabel(activity)}
                   <button
+                    id={fieldId(`activity:${activity}`)}
                     type="button"
                     aria-label={`Remove ${activityLabel(activity)}`}
                     aria-describedby={

@@ -270,6 +270,10 @@ describe("Profile", () => {
 
     save();
 
+    fireEvent.click(
+      screen.getByRole("link", { name: "Select Add to include this activity, or clear the box." }),
+    );
+    expect(document.activeElement).toBe(customInput());
     expect(description(customInput())).toBe(
       "Select Add to include this activity, or clear the box.",
     );
@@ -326,8 +330,81 @@ describe("Profile", () => {
       [group("Quiet hours"), "Quiet problem"],
     ] as const;
     for (const [element, text] of described) expect(description(element)).toBe(text);
-    const alerts = screen.getAllByRole("alert").map((alert) => alert.textContent);
-    expect(alerts).toEqual(["Something else", "Please check the highlighted answers."]);
+    const items = within(screen.getByRole("alert")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Main goal: Goal problem",
+      "Activities: Activities must be unique",
+      "Pickleball: Use 2 to 30 characters",
+      "Days: Days problem",
+      "Busy-day minutes: Minutes problem",
+      "Usual time: Window problem",
+      "Time on Monday: Monday problem",
+      "Plan B activity: Plan B problem",
+      "Plan B minutes: Plan B minutes problem",
+      "Time zone: Zone problem",
+      "Quiet hours: Quiet problem",
+      "Something else", // belongs to no field, so it is not a link
+    ]);
+    expect(within(screen.getByRole("alert")).getAllByRole("link")).toHaveLength(11);
+  });
+
+  it("moves focus to the error summary after each failed save", async () => {
+    await renderProfile();
+    fillRequired();
+    fetchMock.mockResolvedValueOnce(errorResponse(503, "database_unavailable"));
+    save();
+    const summary = await screen.findByRole("alert");
+    expect(document.activeElement).toBe(summary);
+
+    customInput().focus();
+    fetchMock.mockResolvedValueOnce(
+      validationResponse([{ loc: ["body", "timezone"], msg: "Zone problem" }]),
+    );
+    save();
+
+    const link = await screen.findByRole("link", { name: "Time zone: Zone problem" });
+    expect(document.activeElement).toBe(screen.getByRole("alert"));
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Please check the highlighted answers.",
+    );
+    expect(link).toBeTruthy();
+  });
+
+  it("moves focus from each listed error to its field", async () => {
+    await renderProfile();
+    fillRequired();
+    fireEvent.click(checkbox("Use a different time on Monday"));
+    fireEvent.click(within(group("Time on Monday")).getByRole("radio", { name: /^Lunch/ }));
+    const at = (...loc: (string | number)[]) => ({ loc: ["body", ...loc], msg: "Problem" });
+    fetchMock.mockResolvedValueOnce(
+      validationResponse([
+        at("activities"),
+        at("activities", 1),
+        at("preferred_days"),
+        at("day_windows", "0"),
+        at("fallback", "minutes"),
+        at("quiet_hours"),
+      ]),
+    );
+    save();
+    await screen.findByRole("alert");
+
+    const targets = [
+      ["Activities: Problem", checkbox("Walking")],
+      ["Pickleball: Problem", screen.getByRole("button", { name: "Remove Pickleball" })],
+      ["Days: Problem", checkbox("Monday")],
+      [
+        "Time on Monday: Problem",
+        within(group("Time on Monday")).getByRole("radio", { name: /^Lunch/ }),
+      ],
+      ["Plan B minutes: Problem", screen.getByRole("spinbutton", { name: "Minutes" })],
+      ["Quiet hours: Problem", within(group("Quiet hours")).getByLabelText("Start")],
+    ] as const;
+    for (const [name, target] of targets) {
+      const followed = fireEvent.click(screen.getByRole("link", { name }));
+      expect(followed).toBe(false);
+      expect(document.activeElement).toBe(target);
+    }
   });
 
   it("keeps the answers when saving fails", async () => {
