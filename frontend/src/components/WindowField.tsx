@@ -7,12 +7,14 @@ interface WindowFieldProps {
   legend: string;
   value: WindowChoice;
   onChange: (value: WindowChoice) => void;
+  error?: string;
 }
 
-export function WindowField({ legend, value, onChange }: WindowFieldProps) {
+export function WindowField({ legend, value, onChange, error }: WindowFieldProps) {
   return (
     <ChoiceGroup
       legend={legend}
+      error={error}
       type="radio"
       required
       options={WINDOW_PRESETS}

@@ -1,4 +1,5 @@
 import type { Me } from "../api/auth";
+import type { FieldError } from "../api/client";
 import type { ConsentText } from "../api/onboarding";
 
 export function jsonResponse(status: number, body: unknown): Response {
@@ -10,6 +11,12 @@ export function jsonResponse(status: number, body: unknown): Response {
 
 export function errorResponse(status: number, code: string): Response {
   return jsonResponse(status, { error: { code, message: "For developers" } });
+}
+
+export function validationResponse(fields: FieldError[]): Response {
+  return jsonResponse(422, {
+    error: { code: "validation_error", message: "Invalid input", fields },
+  });
 }
 
 export function makeMe(overrides: Partial<Me> = {}): Me {

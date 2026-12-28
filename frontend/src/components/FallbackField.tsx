@@ -1,5 +1,8 @@
+import { useId } from "react";
+
 import { activityLabel } from "../profile/labels";
 import forms from "../styles/forms.module.css";
+import { FieldError } from "./FieldError";
 
 export interface FallbackChoice {
   activity: string;
@@ -11,9 +14,19 @@ interface FallbackFieldProps {
   activities: string[];
   value: FallbackChoice;
   onChange: (value: FallbackChoice) => void;
+  activityError?: string;
+  minutesError?: string;
 }
 
-export function FallbackField({ activities, value, onChange }: FallbackFieldProps) {
+export function FallbackField({
+  activities,
+  value,
+  onChange,
+  activityError,
+  minutesError,
+}: FallbackFieldProps) {
+  const activityErrorId = useId();
+  const minutesErrorId = useId();
   // Walking is always allowed as plan B, chosen or not.
   const options = activities.includes("walking") ? activities : ["walking", ...activities];
   return (
@@ -24,6 +37,8 @@ export function FallbackField({ activities, value, onChange }: FallbackFieldProp
         <select
           className={forms.control}
           value={value.activity}
+          aria-invalid={activityError ? true : undefined}
+          aria-describedby={activityError ? activityErrorId : undefined}
           onChange={(event) => onChange({ ...value, activity: event.target.value })}
         >
           {options.map((activity) => (
@@ -33,6 +48,7 @@ export function FallbackField({ activities, value, onChange }: FallbackFieldProp
           ))}
         </select>
       </label>
+      <FieldError id={activityErrorId} message={activityError} />
       <label className={forms.stacked}>
         Minutes
         <input
@@ -43,9 +59,12 @@ export function FallbackField({ activities, value, onChange }: FallbackFieldProp
           step={1}
           className={forms.control}
           value={value.minutes}
+          aria-invalid={minutesError ? true : undefined}
+          aria-describedby={minutesError ? minutesErrorId : undefined}
           onChange={(event) => onChange({ ...value, minutes: event.target.value })}
         />
       </label>
+      <FieldError id={minutesErrorId} message={minutesError} />
     </fieldset>
   );
 }

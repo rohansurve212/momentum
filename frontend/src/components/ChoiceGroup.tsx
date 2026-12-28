@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 
 import type { Option } from "../profile/options";
 import forms from "../styles/forms.module.css";
+import { FieldError } from "./FieldError";
 
 interface ChoiceGroupProps<T> {
   legend: string;
@@ -14,6 +15,7 @@ interface ChoiceGroupProps<T> {
   isDisabled?: (value: T) => boolean;
   /** Extra inputs that belong to the group. */
   children?: ReactNode;
+  error?: string;
 }
 
 export function ChoiceGroup<T>({
@@ -25,11 +27,14 @@ export function ChoiceGroup<T>({
   required,
   isDisabled,
   children,
+  error,
 }: ChoiceGroupProps<T>) {
   const name = useId();
+  const errorId = useId();
   return (
-    <fieldset className={forms.group}>
+    <fieldset className={forms.group} aria-describedby={error ? errorId : undefined}>
       <legend>{legend}</legend>
+      <FieldError id={errorId} message={error} />
       {options.map((option) => (
         <label key={String(option.value)} className={forms.choice}>
           <input

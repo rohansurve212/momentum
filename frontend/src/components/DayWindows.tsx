@@ -8,9 +8,10 @@ interface DayWindowsProps {
   /** Keyed by weekday; only the days that differ from the usual time. */
   value: Record<number, WindowChoice>;
   onChange: (value: Record<number, WindowChoice>) => void;
+  errors: Partial<Record<string, string>>;
 }
 
-export function DayWindows({ days, value, onChange }: DayWindowsProps) {
+export function DayWindows({ days, value, onChange, errors }: DayWindowsProps) {
   function toggle(day: number, checked: boolean) {
     const next = { ...value };
     if (checked) next[day] = NO_WINDOW;
@@ -34,6 +35,7 @@ export function DayWindows({ days, value, onChange }: DayWindowsProps) {
           <WindowField
             legend={`Time on ${name}`}
             value={value[day]}
+            error={errors[`day_windows.${day}`]}
             onChange={(choice) => onChange({ ...value, [day]: choice })}
           />
         )}

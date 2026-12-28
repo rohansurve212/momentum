@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
-import { jsonResponse, makeMe } from "../test/factories";
+import { errorResponse, jsonResponse, makeMe, validationResponse } from "../test/factories";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -32,6 +32,27 @@ function chosen(): string[] {
     .getAllByRole("listitem")
     .map((item) => item.textContent.replace(/Remove$/, ""));
 }
+
+function fillRequired() {
+  fireEvent.click(checkbox("Yoga"));
+  addCustom("Pickleball");
+  fireEvent.click(checkbox("Wednesday"));
+  fireEvent.click(checkbox("Monday"));
+  fireEvent.click(screen.getByRole("radio", { name: "20 minutes" }));
+  fireEvent.click(screen.getByRole("radio", { name: /^Morning/ }));
+}
+
+const save = () => fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+const requestedPaths = () => fetchMock.mock.calls.map(([path]) => path);
+const sentBody = (): unknown => JSON.parse(fetchMock.mock.lastCall![1]!.body as string);
+
+/** The text a screen reader adds to `element`, from `aria-describedby`. */
+function description(element: Element): string {
+  const id = element.getAttribute("aria-describedby");
+  return (id && document.getElementById(id)?.textContent) || "";
+}
+
+const group = (name: string) => screen.getByRole("group", { name });
 
 describe("Profile", () => {
   beforeEach(() => {
@@ -197,5 +218,120 @@ describe("Profile", () => {
 
     expect(quiet.getByLabelText<HTMLInputElement>("Start").value).toBe("21:00");
     expect(quiet.getByLabelText<HTMLInputElement>("End").value).toBe("07:00");
+  });
+
+  it("saves the profile and moves to the plan", async () => {
+    await renderProfile();
+    fillRequired();
+    fireEvent.click(checkbox("Use a different time on Wednesday"));
+    const wednesday = within(group("Time on Wednesday"));
+    fireEvent.click(wednesday.getByRole("radio", { name: "Custom times" }));
+    fireEvent.change(wednesday.getByLabelText("Start"), { target: { value: "16:00:00" } });
+    fireEvent.change(wednesday.getByLabelText("End"), { target: { value: "17:30" } });
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { onboarding_step: "plan" }));
+
+    save();
+
+    expect(await screen.findByRole("heading", { name: "Your plan" })).toBeTruthy();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/onboarding/profile",
+      expect.objectContaining({ method: "PUT" }),
+    );
+    expect(sentBody()).toEqual({
+      goal: null,
+      activities: ["yoga", "Pickleball"],
+      preferred_days: [0, 2],
+      default_window: { start: "07:00", end: "09:00" },
+      day_windows: { "2": { start: "16:00", end: "17:30" } },
+      realistic_minutes: 20,
+      fallback: { activity: "walking", minutes: 10 },
+      timezone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
+      quiet_hours: { start: "21:00", end: "07:00" },
+    });
+  });
+
+  it("sends nothing until the required fields are filled in", async () => {
+    await renderProfile();
+    save();
+    fireEvent.click(screen.getByRole("radio", { name: "20 minutes" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Morning/ }));
+
+    save();
+
+    expect(description(group("Activities"))).toBe("Choose at least one activity");
+    expect(description(group("Days that suit you"))).toBe("Choose at least one day");
+    expect(requestedPaths()).toEqual(["/api/me"]);
+  });
+
+  it("shows each backend message next to its field, using loc", async () => {
+    await renderProfile();
+    fillRequired();
+    fireEvent.click(checkbox("Use a different time on Monday"));
+    fireEvent.click(within(group("Time on Monday")).getByRole("radio", { name: /^Lunch/ }));
+    const at = (msg: string, ...loc: (string | number)[]) => ({ loc: ["body", ...loc], msg });
+    fetchMock.mockResolvedValueOnce(
+      validationResponse([
+        at("Goal problem", "goal"),
+        at("Value error, Activities must be unique", "activities"),
+        at("Value error, Use 2 to 30 characters", "activities", 1),
+        at("Days problem", "preferred_days", 0),
+        at("Window problem", "default_window", "start"),
+        at("Monday problem", "day_windows", "0"),
+        at("Minutes problem", "realistic_minutes"),
+        at("Plan B problem", "fallback"),
+        at("Plan B minutes problem", "fallback", "minutes"),
+        at("Zone problem", "timezone"),
+        at("Quiet problem", "quiet_hours"),
+        at("Something else", "unknown"),
+      ]),
+    );
+
+    save();
+
+    await screen.findByText("Goal problem");
+    const described = [
+      [group("Your main goal (optional)"), "Goal problem"],
+      [group("Activities"), "Activities must be unique"],
+      [
+        screen.getByRole("button", { name: "Remove Pickleball" }),
+        "Pickleball: Use 2 to 30 characters",
+      ],
+      [group("Days that suit you"), "Days problem"],
+      [group("When are you usually free?"), "Window problem"],
+      [group("Time on Monday"), "Monday problem"],
+      [group("On a busy day, how long can you realistically be active?"), "Minutes problem"],
+      [screen.getByRole("combobox", { name: "Activity" }), "Plan B problem"],
+      [screen.getByRole("spinbutton", { name: "Minutes" }), "Plan B minutes problem"],
+      [screen.getByRole("combobox", { name: "Time zone" }), "Zone problem"],
+      [group("Quiet hours"), "Quiet problem"],
+    ] as const;
+    for (const [element, text] of described) expect(description(element)).toBe(text);
+    const alerts = screen.getAllByRole("alert").map((alert) => alert.textContent);
+    expect(alerts).toEqual(["Something else", "Please check the highlighted answers."]);
+  });
+
+  it("keeps the answers when saving fails", async () => {
+    await renderProfile();
+    fillRequired();
+    fetchMock.mockResolvedValueOnce(errorResponse(503, "database_unavailable"));
+
+    save();
+
+    expect((await screen.findByRole("alert")).textContent).toContain("didn't save");
+    expect(chosen()).toEqual(["Yoga", "Pickleball"]);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save and continue" }).disabled)
+      .toBe(false);
+  });
+
+  it("goes to the step the server names", async () => {
+    await renderProfile();
+    fillRequired();
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(409, { error: { code: "wrong_step", current_step: "plan" } }),
+    );
+
+    save();
+
+    expect(await screen.findByRole("heading", { name: "Your plan" })).toBeTruthy();
   });
 });
