@@ -36,17 +36,9 @@ describe("App", () => {
     expect(await signInLink()).toBeTruthy();
   });
 
-  it("shows a signed-in user their email", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, makeMe()));
-
-    renderAt("/");
-
-    expect(await screen.findByText("Signed in as ana@example.com")).toBeTruthy();
-  });
-
   it("signs out and returns to the sign-in screen", async () => {
     fetchMock
-      .mockResolvedValueOnce(jsonResponse(200, makeMe()))
+      .mockResolvedValueOnce(jsonResponse(200, makeMe({ onboarding_step: "complete" })))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     renderAt("/");
 
@@ -61,7 +53,7 @@ describe("App", () => {
 
   it("stays signed in and says so when sign-out fails", async () => {
     fetchMock
-      .mockResolvedValueOnce(jsonResponse(200, makeMe()))
+      .mockResolvedValueOnce(jsonResponse(200, makeMe({ onboarding_step: "complete" })))
       .mockResolvedValueOnce(errorResponse(503, "database_unavailable"));
     renderAt("/");
 
@@ -75,14 +67,14 @@ describe("App", () => {
   it("offers a retry, not sign-in, when the user can't be loaded", async () => {
     fetchMock
       .mockResolvedValueOnce(errorResponse(503, "database_unavailable"))
-      .mockResolvedValueOnce(jsonResponse(200, makeMe()));
+      .mockResolvedValueOnce(jsonResponse(200, makeMe({ onboarding_step: "complete" })));
     renderAt("/");
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("We can't reach Momentum right now.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByText("Signed in as ana@example.com")).toBeTruthy();
+    expect(await signOutButton()).toBeTruthy();
   });
 
   it.each([

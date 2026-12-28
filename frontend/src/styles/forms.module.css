@@ -1,0 +1,18 @@
+.primary {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: #1a5fb4;
+  color: #ffffff;
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.error {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #a51d2d;
+  background: #fbeaec;
+}

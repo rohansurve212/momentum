@@ -1,0 +1,28 @@
+.question {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: none;
+}
+
+.question legend {
+  padding: 0;
+}
+
+.choice,
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+}
+
+.choice input,
+.confirm input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.confirm {
+  margin-bottom: 1rem;
+}

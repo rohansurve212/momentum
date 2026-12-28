@@ -1,0 +1,8 @@
+.text {
+  margin-bottom: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.text h1 {
+  line-height: 1.2;
+}

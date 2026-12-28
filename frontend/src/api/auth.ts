@@ -1,10 +1,12 @@
 import { apiRequest } from "./client";
 
+export type OnboardingStep = "consent" | "readiness" | "profile" | "plan" | "complete";
+
 export interface Me {
   id: string;
   email: string;
   display_name: string | null;
-  onboarding_step: string;
+  onboarding_step: OnboardingStep;
   is_paused: boolean;
 }
 

@@ -2,11 +2,14 @@ import { useEffect } from "react";
 import { Route, Routes, useNavigate } from "react-router-dom";
 
 import { setUnauthorizedHandler } from "./api/client";
+import { Consent } from "./pages/Consent";
 import { NotFound } from "./pages/NotFound";
 import { NotInvited } from "./pages/NotInvited";
-import { SignedIn } from "./pages/SignedIn";
+import { Readiness } from "./pages/Readiness";
 import { SignIn } from "./pages/SignIn";
-import { RequireUser } from "./routes/RequireUser";
+import { StepPlaceholder } from "./pages/StepPlaceholder";
+import { StepGuard } from "./routes/StepGuard";
+import { STEP_PATHS } from "./routes/steps";
 
 export function App() {
   const navigate = useNavigate();
@@ -18,10 +21,13 @@ export function App() {
 
   return (
     <Routes>
-      <Route
-        path="/"
-        element={<RequireUser>{(user) => <SignedIn email={user.email} />}</RequireUser>}
-      />
+      <Route element={<StepGuard />}>
+        <Route path={STEP_PATHS.consent} element={<Consent />} />
+        <Route path={STEP_PATHS.readiness} element={<Readiness />} />
+        <Route path={STEP_PATHS.profile} element={<StepPlaceholder title="Your profile" />} />
+        <Route path={STEP_PATHS.plan} element={<StepPlaceholder title="Your plan" />} />
+        <Route path={STEP_PATHS.complete} element={<StepPlaceholder title="Momentum" />} />
+      </Route>
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/not-invited" element={<NotInvited />} />
       <Route path="*" element={<NotFound />} />
