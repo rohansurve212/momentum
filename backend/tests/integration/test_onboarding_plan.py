@@ -70,13 +70,17 @@ def error_locs(response: Any) -> list[list[Any]]:
 def test_preview_returns_the_template_and_saves_nothing(
     db: Session, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    at_plan_step(db, client, monkeypatch, day_windows={"4": {"start": "09:00", "end": "11:00"}})
+    # More activities than sessions: the unscheduled one is still listed.
+    activities = ["walking", "yoga", "Pickleball"]
+    windows = {"4": {"start": "09:00", "end": "11:00"}}
+    at_plan_step(db, client, monkeypatch, activities=activities, day_windows=windows)
 
     response = client.post(PREVIEW, headers=CSRF)
 
     assert response.status_code == 200
     assert response.json() == {
         "range": {"start": "2026-12-22", "end": "2026-12-27"},
+        "activities": activities,
         "sessions": [
             plan_session("2026-12-23"),
             plan_session("2026-12-25", activity="yoga", window={"start": "09:00", "end": "11:00"}),

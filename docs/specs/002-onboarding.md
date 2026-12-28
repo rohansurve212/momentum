@@ -359,10 +359,13 @@ The tool computes `today_local = datetime.now(ZoneInfo(user.timezone)).date()` a
  
 ```json
 {"range": {"start": "2026-12-22", "end": "2026-12-27"},
+ "activities": ["walking", "yoga", "Pickleball"],
  "sessions": [{"local_date": "2026-12-22", "activity": "walking", "planned_minutes": 20,
                "window": {"start": "07:00", "end": "09:00"}}]}
 ```
  
+`activities` is the user's full activity list, in their order, so the screen can offer every activity, not only the scheduled ones.
+
 On the preview screen, the user can change any session's:
  
 - date (any date within the range, not limited to preferred days);
