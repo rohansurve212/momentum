@@ -1,6 +1,8 @@
 import type { OnboardingStep } from "./auth";
 import { apiRequest } from "./client";
 
+export type Goal = "routine" | "energy" | "active_ageing" | "keep_up_family" | "less_stress";
+
 export interface ConsentText {
   version: string;
   text_markdown: string;
