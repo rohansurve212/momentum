@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
-import { errorResponse, jsonResponse, makeMe } from "./test/factories";
+import { errorResponse, jsonResponse, makeCurrentPlan, makeMe } from "./test/factories";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -13,6 +13,15 @@ function renderAt(path: string) {
       <App />
     </MemoryRouter>,
   );
+}
+
+/** The guard's request for the user, then the home screen's two. */
+function signedInAtHome() {
+  const me = makeMe({ onboarding_step: "complete" });
+  fetchMock
+    .mockResolvedValueOnce(jsonResponse(200, me))
+    .mockResolvedValueOnce(jsonResponse(200, me))
+    .mockResolvedValueOnce(jsonResponse(200, makeCurrentPlan()));
 }
 
 const signInLink = () => screen.findByRole("link", { name: "Continue with Google" });
@@ -37,9 +46,8 @@ describe("App", () => {
   });
 
   it("signs out and returns to the sign-in screen", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(200, makeMe({ onboarding_step: "complete" })))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    signedInAtHome();
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     renderAt("/");
 
     fireEvent.click(await signOutButton());
@@ -52,9 +60,8 @@ describe("App", () => {
   });
 
   it("stays signed in and says so when sign-out fails", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(200, makeMe({ onboarding_step: "complete" })))
-      .mockResolvedValueOnce(errorResponse(503, "database_unavailable"));
+    signedInAtHome();
+    fetchMock.mockResolvedValueOnce(errorResponse(503, "database_unavailable"));
     renderAt("/");
 
     fireEvent.click(await signOutButton());
@@ -65,9 +72,8 @@ describe("App", () => {
   });
 
   it("offers a retry, not sign-in, when the user can't be loaded", async () => {
-    fetchMock
-      .mockResolvedValueOnce(errorResponse(503, "database_unavailable"))
-      .mockResolvedValueOnce(jsonResponse(200, makeMe({ onboarding_step: "complete" })));
+    fetchMock.mockResolvedValueOnce(errorResponse(503, "database_unavailable"));
+    signedInAtHome();
     renderAt("/");
 
     const alert = await screen.findByRole("alert");

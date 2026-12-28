@@ -8,6 +8,7 @@ import {
   errorResponse,
   jsonResponse,
   makeConsent,
+  makeCurrentPlan,
   makeMe,
   makePreview,
 } from "../test/factories";
@@ -27,6 +28,7 @@ function signedInAt(step: OnboardingStep) {
     "/api/me": makeMe({ onboarding_step: step }),
     "/api/onboarding/consent": makeConsent(),
     "/api/onboarding/plan/preview": makePreview(),
+    "/api/plan/current": makeCurrentPlan(),
   };
   fetchMock.mockImplementation((input) =>
     Promise.resolve(jsonResponse(200, bodies[input as string])),

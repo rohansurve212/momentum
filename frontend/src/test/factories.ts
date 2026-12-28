@@ -1,7 +1,7 @@
 import type { Me } from "../api/auth";
 import type { FieldError } from "../api/client";
 import type { ConsentText } from "../api/onboarding";
-import type { PlanPreview, PlanSession } from "../api/plan";
+import type { CurrentPlan, PlanPreview, PlanSession } from "../api/plan";
 
 export function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -62,5 +62,17 @@ export function makePreview(overrides: Partial<PlanPreview> = {}): PlanPreview {
       }),
     ],
     ...overrides,
+  };
+}
+
+/** A saved plan holding `sessions`, in the order given. */
+export function makeCurrentPlan(sessions: PlanSession[] = makePreview().sessions): CurrentPlan {
+  return {
+    plan_version: 1,
+    sessions: sessions.map((session, index) => ({
+      ...session,
+      id: `00000000-0000-0000-0000-00000000010${index}`,
+      status: "planned",
+    })),
   };
 }

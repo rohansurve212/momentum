@@ -8,6 +8,11 @@ export interface PlanSession {
   window: { start: string; end: string };
 }
 
+export interface CurrentPlan {
+  plan_version: number;
+  sessions: (PlanSession & { id: string; status: string })[];
+}
+
 export interface PlanPreview {
   range: { start: string; end: string };
   /** The user's full list, not only the scheduled activities. */
@@ -17,6 +22,10 @@ export interface PlanPreview {
 
 export function previewPlan(): Promise<PlanPreview> {
   return apiRequest<PlanPreview>("/api/onboarding/plan/preview", { method: "POST" });
+}
+
+export function getCurrentPlan(): Promise<CurrentPlan> {
+  return apiRequest<CurrentPlan>("/api/plan/current");
 }
 
 /** The screen needs nothing from the reply: success means onboarding is complete. */
