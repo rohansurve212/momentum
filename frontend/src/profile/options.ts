@@ -41,3 +41,12 @@ export const REALISTIC_MINUTES: Option<number>[] = [10, 15, 20, 30, 45].map((val
   value,
   label: `${value} minutes`,
 }));
+
+export type PresetKey = "morning" | "lunch" | "evening" | "custom";
+
+export const WINDOW_PRESETS: (Option<PresetKey> & { start: string; end: string })[] = [
+  { value: "morning", label: "Morning (07:00–09:00)", start: "07:00", end: "09:00" },
+  { value: "lunch", label: "Lunch (12:00–13:30)", start: "12:00", end: "13:30" },
+  { value: "evening", label: "Evening (18:00–20:00)", start: "18:00", end: "20:00" },
+  { value: "custom", label: "Custom times", start: "", end: "" },
+];

@@ -134,4 +134,47 @@ describe("Profile", () => {
     expect(notCancelled).toBe(false);
     expect(chosen()).toEqual(["Pickleball"]);
   });
+
+  it("asks for start and end only for custom times", async () => {
+    await renderProfile();
+    const usual = within(screen.getByRole("group", { name: "When are you usually free?" }));
+    expect(usual.queryByLabelText("Start")).toBeNull();
+
+    fireEvent.click(usual.getByRole("radio", { name: "Custom times" }));
+    fireEvent.change(usual.getByLabelText("Start"), { target: { value: "06:15:30" } });
+
+    expect(usual.getByLabelText<HTMLInputElement>("Start").value).toBe("06:15");
+    expect(usual.getByLabelText("End")).toBeTruthy();
+  });
+
+  it("offers day overrides for preferred days, and drops them with the day", async () => {
+    await renderProfile();
+    const override = () =>
+      screen.queryByRole<HTMLInputElement>("checkbox", {
+        name: "Use a different time on Tuesday",
+      });
+    expect(override()).toBeNull();
+    fireEvent.click(checkbox("Tuesday"));
+    fireEvent.click(override()!);
+    expect(screen.getByRole("group", { name: "Time on Tuesday" })).toBeTruthy();
+
+    fireEvent.click(checkbox("Tuesday"));
+    fireEvent.click(checkbox("Tuesday"));
+
+    expect(override()!.checked).toBe(false);
+    expect(screen.queryByRole("group", { name: "Time on Tuesday" })).toBeNull();
+  });
+
+  it("starts plan B as 10 minutes of walking, and returns to walking if removed", async () => {
+    await renderProfile();
+    const activity = screen.getByRole<HTMLSelectElement>("combobox", { name: "Activity" });
+    expect(activity.value).toBe("walking");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Minutes" }).value).toBe("10");
+    fireEvent.click(checkbox("Yoga"));
+    fireEvent.change(activity, { target: { value: "yoga" } });
+
+    fireEvent.click(checkbox("Yoga"));
+
+    expect(activity.value).toBe("walking");
+  });
 });

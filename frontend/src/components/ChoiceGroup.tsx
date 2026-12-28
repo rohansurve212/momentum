@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 
 import type { Option } from "../profile/options";
 import forms from "../styles/forms.module.css";
@@ -12,6 +12,8 @@ interface ChoiceGroupProps<T> {
   /** Radios only: the browser then insists that one is picked. */
   required?: boolean;
   isDisabled?: (value: T) => boolean;
+  /** Extra inputs that belong to the group. */
+  children?: ReactNode;
 }
 
 export function ChoiceGroup<T>({
@@ -22,6 +24,7 @@ export function ChoiceGroup<T>({
   onChange,
   required,
   isDisabled,
+  children,
 }: ChoiceGroupProps<T>) {
   const name = useId();
   return (
@@ -40,6 +43,7 @@ export function ChoiceGroup<T>({
           {option.label}
         </label>
       ))}
+      {children}
     </fieldset>
   );
 }

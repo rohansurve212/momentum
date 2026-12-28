@@ -3,16 +3,33 @@ import { useState } from "react";
 import type { Goal } from "../api/onboarding";
 import { ActivitiesField } from "../components/ActivitiesField";
 import { ChoiceGroup } from "../components/ChoiceGroup";
+import { DayWindows } from "../components/DayWindows";
+import { FallbackField, type FallbackChoice } from "../components/FallbackField";
+import { WindowField } from "../components/WindowField";
 import { GOALS, REALISTIC_MINUTES, WEEKDAYS } from "../profile/options";
+import { NO_WINDOW, type WindowChoice } from "../profile/windows";
 
 export function Profile() {
   const [goal, setGoal] = useState<Goal | null>(null);
   const [activities, setActivities] = useState<string[]>([]);
   const [days, setDays] = useState<number[]>([]);
   const [minutes, setMinutes] = useState<number | null>(null);
+  const [defaultWindow, setDefaultWindow] = useState<WindowChoice>(NO_WINDOW);
+  const [dayWindows, setDayWindows] = useState<Record<number, WindowChoice>>({});
+  const [fallback, setFallback] = useState<FallbackChoice>({ activity: "walking", minutes: "10" });
+
+  function changeActivities(next: string[]) {
+    setActivities(next);
+    if (!next.includes(fallback.activity)) setFallback({ ...fallback, activity: "walking" });
+  }
 
   function toggleDay(day: number, checked: boolean) {
     setDays(checked ? [...days, day].sort() : days.filter((other) => other !== day));
+    if (!checked) {
+      const kept = { ...dayWindows };
+      delete kept[day];
+      setDayWindows(kept);
+    }
   }
 
   return (
@@ -26,7 +43,7 @@ export function Profile() {
           selected={[goal]}
           onChange={setGoal}
         />
-        <ActivitiesField selected={activities} onChange={setActivities} />
+        <ActivitiesField selected={activities} onChange={changeActivities} />
         <ChoiceGroup
           legend="Days that suit you"
           type="checkbox"
@@ -42,6 +59,13 @@ export function Profile() {
           selected={[minutes]}
           onChange={setMinutes}
         />
+        <WindowField
+          legend="When are you usually free?"
+          value={defaultWindow}
+          onChange={setDefaultWindow}
+        />
+        <DayWindows days={days} value={dayWindows} onChange={setDayWindows} />
+        <FallbackField activities={activities} value={fallback} onChange={setFallback} />
       </form>
     </main>
   );

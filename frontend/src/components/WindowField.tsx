@@ -1,0 +1,27 @@
+import { WINDOW_PRESETS } from "../profile/options";
+import type { WindowChoice } from "../profile/windows";
+import { ChoiceGroup } from "./ChoiceGroup";
+import { TimeRangeInputs } from "./TimeRangeInputs";
+
+interface WindowFieldProps {
+  legend: string;
+  value: WindowChoice;
+  onChange: (value: WindowChoice) => void;
+}
+
+export function WindowField({ legend, value, onChange }: WindowFieldProps) {
+  return (
+    <ChoiceGroup
+      legend={legend}
+      type="radio"
+      required
+      options={WINDOW_PRESETS}
+      selected={[value.preset]}
+      onChange={(preset) => onChange({ ...value, preset })}
+    >
+      {value.preset === "custom" && (
+        <TimeRangeInputs value={value} onChange={(range) => onChange({ ...value, ...range })} />
+      )}
+    </ChoiceGroup>
+  );
+}
