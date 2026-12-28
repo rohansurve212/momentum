@@ -1,13 +1,8 @@
 .error {
-  padding: 0.75rem 1rem;
-  border-left: 4px solid #a51d2d;
-  background: #fbeaec;
+  composes: error from "../styles/forms.module.css";
 }
 
 .google {
-  width: 100%;
-  border-radius: 8px;
-  background: #1a5fb4;
-  color: #ffffff;
+  composes: primary from "../styles/forms.module.css";
   text-decoration: none;
 }

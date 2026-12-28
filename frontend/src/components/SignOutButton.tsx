@@ -2,10 +2,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { logout } from "../api/auth";
-import styles from "./SignedIn.module.css";
+import styles from "./SignOutButton.module.css";
 
-/** Temporary: S11 routes signed-in users by onboarding step. */
-export function SignedIn({ email }: { email: string }) {
+export function SignOutButton() {
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -23,13 +22,11 @@ export function SignedIn({ email }: { email: string }) {
   }
 
   return (
-    <main>
-      <h1>Momentum</h1>
-      <p className={styles.email}>Signed in as {email}</p>
+    <footer className={styles.footer}>
       {failed && <p role="alert">Couldn't sign you out. Please try again.</p>}
       <button type="button" disabled={pending} onClick={() => void signOut()}>
         Sign out
       </button>
-    </main>
+    </footer>
   );
 }
