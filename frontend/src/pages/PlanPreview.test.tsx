@@ -6,6 +6,7 @@ import { App } from "../App";
 import {
   errorResponse,
   jsonResponse,
+  makeCurrentPlan,
   makeMe,
   makePreview,
   makeSession,
@@ -34,8 +35,18 @@ const minutes = (number: number) =>
 const change = (element: Element, value: string) => fireEvent.change(element, { target: { value } });
 const click = (element: Element) => fireEvent.click(element);
 const confirm = () => click(screen.getByRole("button", { name: "Confirm plan" }));
-const sentBody = (): unknown => JSON.parse(fetchMock.mock.lastCall![1]!.body as string);
+const sentBody = (): unknown => {
+  const [, init] = fetchMock.mock.calls.find(([path]) => path === "/api/onboarding/plan/confirm")!;
+  return JSON.parse(init!.body as string);
+};
 const requestedPaths = () => fetchMock.mock.calls.map(([path]) => path);
+
+/** The home screen's two requests, for tests that reach it. */
+function homeLoads() {
+  fetchMock
+    .mockResolvedValueOnce(jsonResponse(200, makeMe({ onboarding_step: "complete" })))
+    .mockResolvedValueOnce(jsonResponse(200, makeCurrentPlan()));
+}
 
 /** The text a screen reader adds to `element`, from `aria-describedby`. */
 function description(element: Element): string {
@@ -75,6 +86,7 @@ describe("PlanPreview", () => {
     change(minutes(1), "45");
     click(session(1).getByRole("radio", { name: /^Evening/ }));
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
+    homeLoads();
 
     confirm();
 
@@ -175,6 +187,7 @@ describe("PlanPreview", () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse(409, { error: { code: "wrong_step", current_step: "complete" } }),
     );
+    homeLoads();
 
     confirm();
 

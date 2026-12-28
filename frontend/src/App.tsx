@@ -3,13 +3,13 @@ import { Route, Routes, useNavigate } from "react-router-dom";
 
 import { setUnauthorizedHandler } from "./api/client";
 import { Consent } from "./pages/Consent";
+import { Home } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
 import { NotInvited } from "./pages/NotInvited";
 import { PlanPreview } from "./pages/PlanPreview";
 import { Profile } from "./pages/Profile";
 import { Readiness } from "./pages/Readiness";
 import { SignIn } from "./pages/SignIn";
-import { StepPlaceholder } from "./pages/StepPlaceholder";
 import { StepGuard } from "./routes/StepGuard";
 import { STEP_PATHS } from "./routes/steps";
 
@@ -28,7 +28,7 @@ export function App() {
         <Route path={STEP_PATHS.readiness} element={<Readiness />} />
         <Route path={STEP_PATHS.profile} element={<Profile />} />
         <Route path={STEP_PATHS.plan} element={<PlanPreview />} />
-        <Route path={STEP_PATHS.complete} element={<StepPlaceholder title="Momentum" />} />
+        <Route path={STEP_PATHS.complete} element={<Home />} />
       </Route>
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/not-invited" element={<NotInvited />} />
