@@ -90,3 +90,14 @@ def profile_body(**overrides: Any) -> dict[str, Any]:
 def make_pause(user_id: uuid.UUID, **overrides: Any) -> Pause:
     values: dict[str, Any] = {"user_id": user_id, "reason": "travel"}
     return Pause(**(values | overrides))
+
+
+def plan_session(local_date: str, **overrides: Any) -> dict[str, Any]:
+    """One session of a `POST /api/onboarding/plan/confirm` body."""
+    values: dict[str, Any] = {
+        "local_date": local_date,
+        "activity": "walking",
+        "planned_minutes": 20,
+        "window": {"start": "07:00", "end": "08:00"},
+    }
+    return values | overrides

@@ -1,26 +1,43 @@
 """Onboarding steps. Each write locks the user row and commits once."""
 
 import uuid
+from collections import Counter
+from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.config import REPO_ROOT
-from app.models import Pause, Profile, User
+from app.models import Pause, PlannedAction, Profile, User
+from app.policy.plan_template import build_first_plan, first_plan_range
 from app.schemas.onboarding import (
     ClearPauseRequest,
     ClearPauseResponse,
     ConsentRequest,
     ConsentText,
+    ProfileInput,
     ProfileRequest,
     ReadinessRequest,
     ReadinessResponse,
     StepResponse,
+    TimeWindow,
 )
+from app.schemas.plan import (
+    ConfirmPlanRequest,
+    ConfirmSession,
+    CurrentPlan,
+    FieldError,
+    PlannedSession,
+    PlanPreview,
+    PlanRange,
+)
+from app.tools import auth
 from app.tools.auth import is_user_paused
 
 CONSENT_VERSION = "2026-12-v1"
 CONSENT_PATH = REPO_ROOT / "docs" / "content" / f"consent-{CONSENT_VERSION}.md"
+MAX_SESSIONS_PER_WEEK = 5
 
 
 class WrongStep(Exception):
@@ -37,19 +54,36 @@ class ConsentVersionMismatch(Exception):
     pass
 
 
-def lock_user_at_step(db: Session, user_id: uuid.UUID, *steps: str) -> User:
-    """Lock the user row until commit or rollback, and require one of `steps`."""
-    # populate_existing: a copy already in the session would hide a step saved by the
-    # request we just waited for.
-    user = db.scalars(
-        select(User)
-        .where(User.id == user_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).one()
+class PlanStale(Exception):
+    """The date changed since the preview."""
+
+
+class InvalidPlan(Exception):
+    def __init__(self, errors: list[FieldError]) -> None:
+        super().__init__(len(errors))
+        self.errors = errors
+
+
+def _user_query(user_id: uuid.UUID) -> Select[User]:
+    # populate_existing: a copy already in the session would hide a step saved by another
+    # request.
+    return select(User).where(User.id == user_id).execution_options(populate_existing=True)
+
+
+def _require_one_of(user: User, steps: tuple[str, ...]) -> User:
     if user.onboarding_step not in steps:
         raise WrongStep(user.onboarding_step)
     return user
+
+
+def lock_user_at_step(db: Session, user_id: uuid.UUID, *steps: str) -> User:
+    """Lock the user row until commit or rollback, and require one of `steps`."""
+    return _require_one_of(db.scalars(_user_query(user_id).with_for_update()).one(), steps)
+
+
+def require_step(db: Session, user_id: uuid.UUID, *steps: str) -> User:
+    """Require one of `steps` without locking. For tools that write nothing."""
+    return _require_one_of(db.scalars(_user_query(user_id)).one(), steps)
 
 
 def get_consent_text() -> ConsentText:
@@ -127,3 +161,124 @@ def clear_readiness_pause(
     paused = is_user_paused(db, user_id)
     db.commit()
     return ClearPauseResponse(paused=paused)
+
+
+def preview_first_plan(db: Session, user_id: uuid.UUID) -> PlanPreview:
+    """The template's plan from tomorrow. Saves nothing."""
+    user = require_step(db, user_id, "plan")
+    profile = _profile_input(db, user_id)
+    today = _today_local(user)
+    start, end = first_plan_range(today, profile.preferred_days)
+    return PlanPreview(
+        range=PlanRange(start=start, end=end), sessions=build_first_plan(profile, today)
+    )
+
+
+def confirm_first_plan(db: Session, user_id: uuid.UUID, request: ConfirmPlanRequest) -> CurrentPlan:
+    """Check the user's sessions against today's range, then save them as plan version 1."""
+    user = lock_user_at_step(db, user_id, "plan")
+    profile = _profile_input(db, user_id)
+    start, end = first_plan_range(_today_local(user), profile.preferred_days)
+    # Ahead of the other checks: a new preview replaces the whole list anyway.
+    if any(item.local_date < start for item in request.sessions):
+        raise PlanStale
+    errors = _plan_errors(request.sessions, end, profile.activities)
+    if errors:
+        raise InvalidPlan(errors)
+    db.add_all(
+        PlannedAction(
+            user_id=user_id,
+            plan_version=1,
+            local_date=item.local_date,
+            window_start=item.window.start,
+            window_end=item.window.end,
+            activity=item.activity,
+            planned_minutes=item.planned_minutes,
+        )
+        for item in request.sessions
+    )
+    user.onboarding_step = "complete"
+    db.flush()
+    plan = _latest_plan(db, user_id)
+    db.commit()
+    return plan
+
+
+def get_current_plan(db: Session, user_id: uuid.UUID) -> CurrentPlan:
+    require_step(db, user_id, "complete")
+    return _latest_plan(db, user_id)
+
+
+def _today_local(user: User) -> date:
+    # Saved by the profile step, which comes before any plan.
+    assert user.timezone is not None
+    return auth.utc_now().astimezone(ZoneInfo(user.timezone)).date()
+
+
+def _profile_input(db: Session, user_id: uuid.UUID) -> ProfileInput:
+    profile = db.scalars(select(Profile).where(Profile.user_id == user_id)).one()
+    return ProfileInput.model_validate(
+        {
+            "activities": profile.activities,
+            "preferred_days": profile.preferred_days,
+            "default_window": TimeWindow(
+                start=profile.default_window_start, end=profile.default_window_end
+            ),
+            "day_windows": profile.day_windows,
+            "realistic_minutes": profile.realistic_minutes,
+        }
+    )
+
+
+def _plan_errors(
+    sessions: list[ConfirmSession], end: date, activities: list[str]
+) -> list[FieldError]:
+    """Every rule the sessions break. No message repeats a submitted value."""
+    errors: list[FieldError] = []
+
+    def reject(index: int, field: str, msg: str) -> None:
+        errors.append(FieldError(loc=["body", "sessions", index, field], msg=msg))
+
+    seen: set[date] = set()
+    for index, item in enumerate(sessions):
+        if item.local_date > end:
+            reject(index, "local_date", "Choose a date within the plan range")
+        if item.local_date in seen:
+            reject(index, "local_date", "Only one session per date")
+        seen.add(item.local_date)
+        if item.activity not in activities:
+            reject(index, "activity", "Choose one of your activities")
+
+    per_week: Counter[date] = Counter()
+    for index, item in sorted(enumerate(sessions), key=lambda pair: pair[1].local_date):
+        monday = item.local_date - timedelta(days=item.local_date.weekday())
+        per_week[monday] += 1
+        if per_week[monday] > MAX_SESSIONS_PER_WEEK:
+            reject(index, "local_date", "At most 5 sessions in a week")
+    return errors
+
+
+def _latest_plan(db: Session, user_id: uuid.UUID) -> CurrentPlan:
+    latest = select(func.max(PlannedAction.plan_version)).where(PlannedAction.user_id == user_id)
+    rows = db.scalars(
+        select(PlannedAction)
+        .where(
+            PlannedAction.user_id == user_id,
+            PlannedAction.plan_version == latest.scalar_subquery(),
+        )
+        .order_by(PlannedAction.local_date)
+    ).all()
+    return CurrentPlan(
+        plan_version=rows[0].plan_version,
+        sessions=[
+            PlannedSession(
+                id=row.id,
+                local_date=row.local_date,
+                activity=row.activity,
+                planned_minutes=row.planned_minutes,
+                window=TimeWindow(start=row.window_start, end=row.window_end),
+                status=row.status,
+            )
+            for row in rows
+        ],
+    )
