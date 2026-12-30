@@ -183,9 +183,9 @@ New environment variables (placeholders in `.env.example`, real values only in `
  
 ### Session B acceptance
  
-- [ ] In a desktop browser, you can sign in with Google and land on `/`. `/api/me` returns you.
-- [ ] An email not on the allowlist reaches `/not-invited` and creates no user.
-- [ ] Part 1 tests pass; `make lint` and `make test` are green; CI is green on the pull request.
+- [x] In a desktop browser, you can sign in with Google and land on `/`. `/api/me` returns you.
+- [x] An email not on the allowlist reaches `/not-invited` and creates no user.
+- [x] Part 1 tests pass; `make lint` and `make test` are green; CI is green on the pull request.
  
 ---
  
@@ -508,14 +508,14 @@ Hypothesis properties, over valid profiles and any `today_local`:
  
 ### Session C acceptance (plan template, consent, readiness, profile: backend only)
  
-- [ ] Plan template tests (hand-written and Hypothesis) and the API tests for consent, readiness and profile pass.
-- [ ] `make lint` and `make test` are green; CI is green on the pull request.
+- [x] Plan template tests (hand-written and Hypothesis) and the API tests for consent, readiness and profile pass.
+- [x] `make lint` and `make test` are green; CI is green on the pull request.
  
 ### Session D acceptance (preview, confirm, current plan, all onboarding screens)
  
-- [ ] In a desktop browser, you can sign in with Google, finish onboarding and see your confirmed plan. The screens also work in the browser's phone-size device view. (Testing on a real phone waits for the Week 3 deployment, because Google accepts plain-http redirect URIs only on localhost.)
-- [ ] A "yes" on the readiness check creates a pause, and the confirm checkbox clears it.
-- [ ] All tests in this spec pass; `make lint` and `make test` are green; CI is green on the pull request.
+- [x] In a desktop browser, you can sign in with Google, finish onboarding and see your confirmed plan. The screens also work in the browser's phone-size device view. (Testing on a real phone waits for the Week 3 deployment, because Google accepts plain-http redirect URIs only on localhost.)
+- [x] A "yes" on the readiness check creates a pause, and the confirm checkbox clears it.
+- [x] All tests in this spec pass; `make lint` and `make test` are green; CI is green on the pull request.
  
 ---
  

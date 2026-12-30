@@ -22,6 +22,8 @@ Momentum: a mobile-first web app that helps adults keep a realistic exercise rou
 6. Safety logic (pauses, safety flags, quiet hours, daily caps) is never bypassed, mocked out in production code, or decided by an LLM.
 7. Unknown stays unknown: a missing check-in is stored as missing, never as inactive.
 8. Do not add new dependencies without saying why in the plan.
+9. Only the outermost tool function a route calls commits. Helpers flush but never commit.
+10. Error responses and logs never include submitted values. Logs record user ids, never emails, tokens or request bodies.
 <!-- core-rules:end -->
 
 ## Layout
