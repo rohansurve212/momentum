@@ -34,6 +34,8 @@ Run `make lint` and `make test` before saying a task is done.
 6. Safety logic (pauses, safety flags, quiet hours, daily caps) is never bypassed, mocked out in production code, or decided by an LLM.
 7. Unknown stays unknown: a missing check-in is stored as missing, never as inactive.
 8. Do not add new dependencies without saying why in the plan.
+9. Only the outermost tool function a route calls commits. Helpers flush but never commit.
+10. Error responses and logs never include submitted values. Logs record user ids, never emails, tokens or request bodies.
 <!-- core-rules:end -->
 
 ## Conventions
@@ -44,6 +46,14 @@ Run `make lint` and `make test` before saying a task is done.
 - Tests: unit tests next to the logic they cover in `tests/unit/`; Hypothesis tests in `tests/property/`; anything needing Postgres in `tests/integration/`.
 - Commits: one logical change each, imperative message ("Add policy rule for quiet hours").
 - "Shared test helpers (factories, assertion helpers) go in tests/<area>/factories.py; conftest.py holds only fixtures. Tests never import from conftest.py or from other test modules."
+- Fix the factories line. It's currently wrapped in quote marks. Remove them.
+- Size budget: "Keep each change under about 300 lines of application code. Screen work runs 30–60% over estimates. If an estimate is over 300, propose a split before coding."
+- Specs vs the repo: "Before coding, check the spec's file paths and names against the repo, and list any mismatches as questions."
+- Tests must be able to fail: "For security and privacy tests, confirm once that the test fails when the protection is removed."
+- The clock: "Tools never call datetime.now(); use app.tools.auth.utc_now() through the module so tests can freeze it."
+- Wire formats: "Dates YYYY-MM-DD, times HH:MM, weekdays 0 = Monday, IANA time-zone names."
+- Locking: "Code that changes onboarding state or pauses locks the user row first."
+- Frontend: "All API calls go through src/api/client.ts. Health answers never go into browser storage, the URL or the console."
 
 ## How to work in this repo
 
