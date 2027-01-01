@@ -104,6 +104,12 @@ def test_decisions_checks(db: Session, overrides: dict[str, Any], constraint: st
     assert_rejected(db, row, f"ck_decisions_{constraint}")
 
 
+@pytest.mark.parametrize("trigger_type", ["checkin", "scheduled_point", "today_view"])
+def test_decision_trigger_types_are_accepted(db: Session, trigger_type: str) -> None:
+    db.add(make_decision(add_user(db).id, trigger_type=trigger_type))
+    db.flush()
+
+
 def test_planned_action_is_unique_per_version_and_date(db: Session) -> None:
     user = add_user(db)
     db.add(make_planned_action(user.id))
