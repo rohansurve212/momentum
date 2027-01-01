@@ -45,15 +45,14 @@ Run `make lint` and `make test` before saying a task is done.
 - Small functions, explicit names, no clever metaprogramming.
 - Tests: unit tests next to the logic they cover in `tests/unit/`; Hypothesis tests in `tests/property/`; anything needing Postgres in `tests/integration/`.
 - Commits: one logical change each, imperative message ("Add policy rule for quiet hours").
-- "Shared test helpers (factories, assertion helpers) go in tests/<area>/factories.py; conftest.py holds only fixtures. Tests never import from conftest.py or from other test modules."
-- Fix the factories line. It's currently wrapped in quote marks. Remove them.
-- Size budget: "Keep each change under about 300 lines of application code. Screen work runs 30–60% over estimates. If an estimate is over 300, propose a split before coding."
-- Specs vs the repo: "Before coding, check the spec's file paths and names against the repo, and list any mismatches as questions."
-- Tests must be able to fail: "For security and privacy tests, confirm once that the test fails when the protection is removed."
-- The clock: "Tools never call datetime.now(); use app.tools.auth.utc_now() through the module so tests can freeze it."
-- Wire formats: "Dates YYYY-MM-DD, times HH:MM, weekdays 0 = Monday, IANA time-zone names."
-- Locking: "Code that changes onboarding state or pauses locks the user row first."
-- Frontend: "All API calls go through src/api/client.ts. Health answers never go into browser storage, the URL or the console."
+- Shared test helpers (factories, assertion helpers) go in `tests/<area>/factories.py`; `conftest.py` holds only fixtures. Tests never import from `conftest.py` or from other test modules.
+- Size budget: keep each change under about 300 lines of application code. Screen work runs 30-60% over estimates. If an estimate is over 300, propose a split before coding.
+- Specs vs the repo: before coding, check the spec's file paths and names against the repo, and list any mismatches as questions.
+- Tests must be able to fail: for security and privacy tests, confirm once that the test fails when the protection is removed.
+- The clock: tools never call `datetime.now()`; use `app.tools.auth.utc_now()` through the module so tests can freeze it.
+- Wire formats: dates `YYYY-MM-DD`, times `HH:MM`, weekdays 0 = Monday, IANA time-zone names.
+- Locking: code that changes onboarding state or pauses locks the user row first.
+- Frontend: all API calls go through `src/api/client.ts`. Health answers never go into browser storage, the URL or the console.
 
 ## How to work in this repo
 

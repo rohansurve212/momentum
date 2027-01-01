@@ -1,8 +1,10 @@
 """Builders for unit tests."""
 
-from datetime import time
+import uuid
+from datetime import date, time
 
 from app.schemas.onboarding import ProfileInput, TimeWindow
+from app.schemas.policy import PolicyInputs, TodayAction
 
 
 def make_window(start: str = "07:00", end: str = "09:00") -> TimeWindow:
@@ -34,3 +36,29 @@ def profile_values(**overrides: object) -> dict[str, object]:
         "quiet_hours": {"start": "21:00", "end": "07:00"},
     }
     return values | overrides
+
+
+def make_today_action(**overrides: object) -> TodayAction:
+    values: dict[str, object] = {
+        "id": uuid.UUID(int=1),
+        "activity": "yoga",
+        "planned_minutes": 20,
+        "window_start": time(7),
+        "window_end": time(9),
+        "status": "planned",
+    }
+    return TodayAction.model_validate(values | overrides)
+
+
+def make_policy_inputs(**overrides: object) -> PolicyInputs:
+    values: dict[str, object] = {
+        "local_date": date(2027, 1, 4),
+        "local_time": time(12),
+        "paused": False,
+        "today": make_today_action(),
+        "last_response_today": None,
+        "previous_status": None,
+        "fallback_activity": "walking",
+        "fallback_minutes": 10,
+    }
+    return PolicyInputs.model_validate(values | overrides)

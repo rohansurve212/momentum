@@ -11,7 +11,9 @@ class Decision(CreatedAtMixin, Base):
 
     __tablename__ = "decisions"
     __table_args__ = (
-        CheckConstraint("trigger_type IN ('checkin', 'scheduled_point')", name="trigger_type"),
+        CheckConstraint(
+            "trigger_type IN ('checkin', 'scheduled_point', 'today_view')", name="trigger_type"
+        ),
         CheckConstraint(
             "action IN ('pause', 'no_action', 'offer_shorter', 'offer_reschedule', "
             "'offer_restart', 'remind_plan')",
