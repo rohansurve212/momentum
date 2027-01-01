@@ -189,7 +189,7 @@ The table is created now and left unused until Week 2.
 | --- | --- | --- | --- | --- |
 | id | uuid | no | Python `uuid4` | PK |
 | user_id | uuid | no | | FK `users.id` ON DELETE CASCADE |
-| trigger_type | text | no | | CHECK `trigger_type`: in (`checkin`, `scheduled_point`) |
+| trigger_type | text | no | | CHECK `trigger_type`: in (`checkin`, `scheduled_point`, `today_view`) (`today_view` added by revision 0005, spec 003) |
 | checkin_id | uuid | yes | | FK `checkins.id` ON DELETE SET NULL. Indexed |
 | planned_action_id | uuid | yes | | FK `planned_actions.id` ON DELETE SET NULL. Indexed |
 | action | text | no | | CHECK `action`: in (`pause`, `no_action`, `offer_shorter`, `offer_reschedule`, `offer_restart`, `remind_plan`) |
