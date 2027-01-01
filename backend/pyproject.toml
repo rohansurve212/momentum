@@ -60,7 +60,12 @@ forbidden_modules = [
     "app.llm",
     "app.db",
     "app.tools",
+    "app.models",
+    "app.config",
+    "app.api",
+    "fastapi",
     "sqlalchemy",
+    "pydantic_settings",
     "httpx",
     "anthropic",
 ]
