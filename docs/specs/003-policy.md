@@ -59,7 +59,7 @@ A pure function that decides what the today view should offer, given the user's 
 | 3 | `today.status` is `done` or `shortened` | `no_action` | `done_today` | none |
 | 4 | `today.status` is `rest` | `no_action` | `rest_today` | none |
 | 5 | `last_response_today` is `not_now` and `fallback_minutes < today.planned_minutes` | `offer_shorter` | `not_now_try_plan_b` | plan B activity and minutes |
-| 6 | `last_response_today` is `not_now` and `local_time` is at least 30 minutes before midnight | `offer_reschedule` | `not_now_try_later` | `earliest_start` = `local_time` rounded up to the next quarter hour |
+| 6 | `last_response_today` is `not_now` and `local_time` is at least 30 minutes before midnight | `offer_reschedule` | `not_now_try_later` | `earliest_start` = the next quarter hour strictly after `local_time` (12:00 gives 12:15) |
 | 7 | `last_response_today` is `not_now` | `no_action` | `not_now_end_of_day` | none |
 | 8 | `previous_status` is `unknown` or `skipped`, and `last_response_today` is null | `offer_restart` | `restart_after_miss` | today's activity, at the smaller of `today.planned_minutes` and `fallback_minutes` |
 | 9 | otherwise | `remind_plan` | `planned_today` | none |
@@ -73,7 +73,7 @@ Notes:
 
 ## Inputs hash
 
-`inputs_hash(inputs)` is the lowercase hex SHA-256 of the inputs serialised as JSON with sorted keys, ISO dates and `HH:MM` times. Equal inputs give equal hashes. It is stored in `decisions.inputs_hash`, so any decision can be replayed and checked.
+`inputs_hash(inputs)` is the lowercase hex SHA-256 of the inputs serialised as JSON with ISO dates and `HH:MM` times. The exact form is `json.dumps` with `sort_keys=True`, `separators=(",", ":")` and `ensure_ascii=False`, encoded as UTF-8. Equal inputs give equal hashes. It is stored in `decisions.inputs_hash`, so any decision can be replayed and checked.
 
 ## Schema change (spec 001)
 
@@ -93,6 +93,10 @@ Write these first (as in S7), then implement:
    - `policy_version` always equals `POLICY_VERSION`;
    - equal inputs give equal hashes, and changing any field changes the hash.
 4. The migration round trip and `alembic check` still pass with revision 0005.
+
+## Open questions
+
+- v0.2 candidate: rule 5 could require at least `fallback_minutes` before midnight, so plan B isn't offered when it can't be finished. Rule 6 likewise: a not_now at 23:30 offers 23:45; v0.2 could require earliest_start + planned_minutes ≤ midnight.
 
 ## Acceptance criteria
 
