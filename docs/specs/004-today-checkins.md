@@ -56,6 +56,8 @@ Changing your mind is allowed until midnight local time: a later check-in for th
 
 ### `GET /api/today`
 
+This GET writes (unknown marking and a decision) without the CSRF header. That is accepted: a cross-site request can only cause what the user's next visit would cause anyway.
+
 Marks past days unknown, works out the effective plan, calls `decide()`, records a decision if needed (one commit), and returns:
 
 ```json
@@ -126,7 +128,7 @@ Errors: 422 `validation_error` (with `loc`), 404 `not_found`, 409 `day_closed`, 
 
 Replaces S13's home screen for users at `complete`.
 
-- **Header:** the date ("Wednesday 31 December") and the sign-out button.
+- **Header:** the date ("Thursday 31 December") and the sign-out button.
 - **Paused:** the paused message and the clear checkbox from S13 (unchanged behaviour). No suggestion card. The "I did something anyway" button stays available.
 - **Today card,** by `decision.reason_code`:
 

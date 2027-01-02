@@ -97,6 +97,7 @@ Write these first (as in S7), then implement:
 ## Open questions
 
 - v0.2 candidate: rule 5 could require at least `fallback_minutes` before midnight, so plan B isn't offered when it can't be finished. Rule 6 likewise: a not_now at 23:30 offers 23:45; v0.2 could require earliest_start + planned_minutes ≤ midnight.
+- v0.2 candidate: should unplanned activity since the last planned session cancel the restart offer (rule 8)?
 
 ## Acceptance criteria
 

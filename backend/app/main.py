@@ -9,6 +9,7 @@ from app.api.errors import register_error_handling
 from app.api.health import router as health_router
 from app.api.onboarding import router as onboarding_router
 from app.api.plan import router as plan_router
+from app.api.today import router as today_router
 from app.config import settings
 
 OAUTH_CALLBACK_PATH = "/api/auth/google/callback"
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     api_router.include_router(auth_router)
     api_router.include_router(onboarding_router)
     api_router.include_router(plan_router)
+    api_router.include_router(today_router)
     app.include_router(api_router)
 
     return app
