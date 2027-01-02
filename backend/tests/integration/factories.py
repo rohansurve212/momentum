@@ -1,7 +1,7 @@
 """Row builders and assertions shared by the integration tests."""
 
 import uuid
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 import pytest
@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Base, Pause, Profile, User, UserSession
+from app.models import Base, Checkin, Pause, PlannedAction, Profile, User, UserSession
 from app.tools.auth import create_session
 
 COOKIE = "momentum_session"
@@ -101,3 +101,38 @@ def plan_session(local_date: str, **overrides: Any) -> dict[str, Any]:
         "window": {"start": "07:00", "end": "08:00"},
     }
     return values | overrides
+
+
+def sign_in_completed(
+    db: Session, client: TestClient, timezone: str = "America/Toronto", **profile: Any
+) -> uuid.UUID:
+    """A signed-in user who has finished onboarding, with a profile. Returns their id."""
+    user = add_user(db, onboarding_step="complete", timezone=timezone)
+    db.add(make_profile(user.id, **profile))
+    client.cookies.set(COOKIE, create_session(db, user.id))
+    db.commit()
+    return user.id
+
+
+def make_action(user_id: uuid.UUID, local_date: str, **overrides: Any) -> PlannedAction:
+    values: dict[str, Any] = {
+        "user_id": user_id,
+        "plan_version": 1,
+        "local_date": date.fromisoformat(local_date),
+        "window_start": time(7),
+        "window_end": time(9),
+        "activity": "walking",
+        "planned_minutes": 20,
+        "status": "planned",
+    }
+    return PlannedAction(**(values | overrides))
+
+
+def make_checkin(action: PlannedAction, response: str, created_at: datetime) -> Checkin:
+    return Checkin(
+        user_id=action.user_id,
+        planned_action_id=action.id,
+        source="button",
+        response=response,
+        created_at=created_at,
+    )
